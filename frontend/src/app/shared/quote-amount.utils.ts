@@ -10,6 +10,7 @@ export interface QuoteAmountLine {
 
 export const QUOTE_AMOUNT_PRESETS: { label: string; op: QuoteAmountOp }[] = [
   { label: 'Servicio', op: 'add' },
+  { label: 'Derechos', op: 'add' },
   { label: 'Subtotal', op: 'add' },
   { label: 'IVA', op: 'add' },
   { label: 'Descuento', op: 'subtract' },

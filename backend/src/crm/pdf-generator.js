@@ -230,7 +230,7 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
     },
 
     title: async () => {
-      doc.fillColor(BLACK).fontSize(16).text('COTIZACIÓN FORMAL', { align: 'left' });
+      doc.fillColor(BLACK).fontSize(16).text('COTIZACIÓN', { align: 'left' });
       
       doc.moveDown(0.3);
       const createdAt = quote.created_at ? new Date(quote.created_at) : new Date();
