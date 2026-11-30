@@ -44,42 +44,94 @@
           />
         </div>
 
-        <div class="form-row-2">
-          <div class="form-group">
-            <label>{{ isGestor() ? 'Costo total (MXN) *' : 'Precio del vehículo (MXN) *' }}</label>
-            <input class="form-control" type="number" min="0" step="1" [ngModel]="draftTotal()" (ngModelChange)="draftTotal.set($event === '' || $event == null ? null : +$event)" placeholder="0" />
-          </div>
-          <div class="form-group">
-            <label>Válida (días)</label>
-            <input class="form-control" type="number" min="1" max="90" [ngModel]="draftValidDays()" (ngModelChange)="draftValidDays.set(+$event || 7)" />
-          </div>
+        <div class="form-group">
+          <label>Válida (días)</label>
+          <input class="form-control" type="number" min="1" max="90" [ngModel]="draftValidDays()" (ngModelChange)="draftValidDays.set(+$event || 7)" />
         </div>
 
         @if (!isGestor()) {
           <div class="form-row-2">
             <div class="form-group">
+              <label>Precio del vehículo (MXN) *</label>
+              <input class="form-control" type="number" min="0" step="1" [ngModel]="draftTotal()" (ngModelChange)="draftTotal.set($event === '' || $event == null ? null : +$event)" placeholder="0" />
+            </div>
+            <div class="form-group">
               <label>Enganche (MXN)</label>
               <input class="form-control" type="number" min="0" step="1" [ngModel]="draftDownPayment()" (ngModelChange)="draftDownPayment.set($event === '' || $event == null ? null : +$event)" placeholder="0" />
             </div>
-            <div class="form-group">
-              <label>Plazo (meses)</label>
-              <input class="form-control" type="number" min="0" step="1" [ngModel]="draftTermMonths()" (ngModelChange)="draftTermMonths.set($event === '' || $event == null ? null : +$event)" placeholder="48" />
-            </div>
+          </div>
+          <div class="form-group">
+            <label>Plazo (meses)</label>
+            <input class="form-control" type="number" min="0" step="1" [ngModel]="draftTermMonths()" (ngModelChange)="draftTermMonths.set($event === '' || $event == null ? null : +$event)" placeholder="48" />
           </div>
         }
 
         @if (isGestor()) {
-          <div class="form-group">
-            <label>Qué incluye (una línea por ítem)</label>
-            <textarea class="form-control" rows="5" [ngModel]="draftIncludesText()" (ngModelChange)="draftIncludesText.set($event)"></textarea>
+          <div class="quote-checklist-block">
+            <h5>Qué incluye</h5>
+            @for (item of draftIncludes(); track item.id) {
+              <div class="quote-checklist-row">
+                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" />
+                <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Ítem incluido" />
+                <button type="button" class="quote-item-remove" title="Quitar" (click)="removeDraftChecklistItem('includes', item.id)">×</button>
+              </div>
+            }
+            <div class="quote-checklist-actions">
+              <button type="button" class="btn-ghost small" (click)="addDraftChecklistItem('includes')">+ Agregar ítem</button>
+            </div>
           </div>
-          <div class="form-group">
-            <label>Requisitos (una línea por ítem)</label>
-            <textarea class="form-control" rows="4" [ngModel]="draftRequirementsText()" (ngModelChange)="draftRequirementsText.set($event)"></textarea>
+
+          <div class="quote-checklist-block">
+            <h5>Requisitos</h5>
+            @for (item of draftRequirements(); track item.id) {
+              <div class="quote-checklist-row">
+                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" />
+                <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Documento o requisito" />
+                <button type="button" class="quote-item-remove" title="Quitar" (click)="removeDraftChecklistItem('requirements', item.id)">×</button>
+              </div>
+            }
+            <div class="quote-checklist-actions">
+              <button type="button" class="btn-ghost small" (click)="addDraftChecklistItem('requirements')">+ Agregar requisito</button>
+            </div>
           </div>
-          <div class="form-group">
-            <label>Bonus (una línea por ítem)</label>
-            <textarea class="form-control" rows="3" [ngModel]="draftBonusText()" (ngModelChange)="draftBonusText.set($event)"></textarea>
+
+          <div class="quote-checklist-block">
+            <h5>Bonus</h5>
+            @for (item of draftBonus(); track item.id) {
+              <div class="quote-checklist-row">
+                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" />
+                <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Beneficio" />
+                <button type="button" class="quote-item-remove" title="Quitar" (click)="removeDraftChecklistItem('bonus', item.id)">×</button>
+              </div>
+            }
+            <div class="quote-checklist-actions">
+              <button type="button" class="btn-ghost small" (click)="addDraftChecklistItem('bonus')">+ Agregar bonus</button>
+            </div>
+          </div>
+
+          <div class="quote-amounts-block">
+            <h5>Montos</h5>
+            <p class="create-hint" style="text-align:left;margin-bottom:8px;">Suma o resta conceptos (Servicio, IVA, descuento…). El total se calcula solo.</p>
+            @for (line of draftAmountLines(); track line.id) {
+              <div class="quote-amount-row">
+                <input class="form-control" type="text" [(ngModel)]="line.label" (ngModelChange)="touchDraft()" placeholder="Concepto" />
+                <select class="form-control amount-op" [(ngModel)]="line.op" (ngModelChange)="touchDraft()">
+                  <option value="add">Suma (+)</option>
+                  <option value="subtract">Resta (−)</option>
+                </select>
+                <input class="form-control amount-num" type="number" min="0" step="1" [(ngModel)]="line.amount" (ngModelChange)="touchDraft()" placeholder="0" />
+                <button type="button" class="quote-item-remove" title="Quitar" (click)="removeAmountLine(line.id)" [disabled]="draftAmountLines().length <= 1">×</button>
+              </div>
+            }
+            <div class="amount-presets">
+              @for (p of amountPresets; track p.label) {
+                <button type="button" class="btn-ghost small" (click)="addAmountLine(p)">+ {{ p.label }}</button>
+              }
+            </div>
+            <div class="quote-total-row">
+              <span>COSTO TOTAL</span>
+              <strong>${{ draftAmountTotal() | number:'1.0-0' }} MXN</strong>
+            </div>
           </div>
         }
 
@@ -254,7 +306,18 @@
           <div class="preview-block block-financial block-total-end">
             <h4 [style.color]="primaryColor()">TOTAL DE LA COTIZACIÓN</h4>
             <div class="mock-hr" [style.background-color]="primaryColor()"></div>
-            <div class="mock-row"><span>Gastos de Operación:</span> <span>${{ previewTotal() | number:'1.2-2' }} MXN</span></div>
+            @for (line of previewAmountLines(); track line.id) {
+              <div class="mock-row">
+                <span>{{ line.label }}:</span>
+                <span>
+                  @if (line.op === 'subtract') {
+                    -${{ line.amount | number:'1.2-2' }} MXN
+                  } @else {
+                    ${{ line.amount | number:'1.2-2' }} MXN
+                  }
+                </span>
+              </div>
+            }
             <hr class="mock-divider">
             <div class="mock-row total-row"><strong>COSTO TOTAL:</strong> <strong>${{ previewTotal() | number:'1.2-2' }} MXN</strong></div>
           </div>

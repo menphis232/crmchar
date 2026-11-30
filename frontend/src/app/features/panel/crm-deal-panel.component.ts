@@ -36,6 +36,16 @@ import {
   nextChecklistId,
   resetChecklistSeq,
 } from '../../shared/quote-checklist.utils';
+import {
+  QUOTE_AMOUNT_PRESETS,
+  QuoteAmountLine,
+  QuoteAmountOp,
+  amountLinesFromItems,
+  amountLinesToItems,
+  createAmountLine,
+  resetAmountSeq,
+  sumAmountLines,
+} from '../../shared/quote-amount.utils';
 import { isDealPaymentLocked, isPaidDealBackwardMoveBlocked, isCompletedStage, isShippedStage, isLostStage, CrmStageConfig } from '../../shared/payment-stage.utils';
 import { parseFinPaymentMethods, FinPaymentMethodOption, CORTESIA_METHOD } from '../../shared/fin-payment-methods.utils';
 import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
@@ -1195,6 +1205,44 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
       width: 100%;
       box-sizing: border-box;
     }
+    .quote-amounts-block {
+      margin: 10px 0 14px;
+      padding: 10px 12px;
+      border: 1px solid #e6e9ef;
+      border-radius: 8px;
+      background: #fafbfc;
+    }
+    .quote-amounts-block h5 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #323338;
+    }
+    .quote-amount-row {
+      display: grid;
+      grid-template-columns: 1fr 110px 100px 32px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .quote-amount-row input,
+    .quote-amount-row select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border: 1px solid #e6e9ef;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    @media (max-width: 640px) {
+      .quote-amount-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .quote-amount-row select { grid-column: 1 / 2; }
+      .quote-amount-row input[type="number"] { grid-column: 2 / 3; }
+      .quote-amount-row input[type="text"] { grid-column: 1 / -1; }
+      .quote-amount-row .quote-item-remove { grid-column: 2 / 3; justify-self: end; }
+    }
     .quote-checklist-actions {
       display: flex;
       justify-content: flex-end;
@@ -1302,9 +1350,11 @@ export class CrmDealPanelComponent implements OnDestroy {
   quoteDealTitle = '';
   quoteValidUntil = '';
   quoteHonorarios = 0;
+  quoteAmountLines: QuoteAmountLine[] = [];
   quoteIncludes: QuoteCheckItem[] = [];
   quoteRequirements: QuoteCheckItem[] = [];
   quoteBonus: QuoteCheckItem[] = [];
+  readonly amountPresets = QUOTE_AMOUNT_PRESETS;
   isSavingQuote = signal(false);
   isLoadingQuote = signal(false);
   quoteOpen = signal(false);
@@ -1570,7 +1620,10 @@ export class CrmDealPanelComponent implements OnDestroy {
             this.bootstrapQuoteChecklists(dealId, d);
             return;
           }
-          this.quoteHonorarios = Number(q.total) || d.estimatedValue || 0;
+          const fallback = Number(q.total) || d.estimatedValue || 0;
+          resetAmountSeq();
+          this.quoteAmountLines = amountLinesFromItems(q.items, fallback);
+          this.quoteHonorarios = sumAmountLines(this.quoteAmountLines) || fallback;
           this.syncQuoteClientFromDeal(d);
           this.isLoadingQuote.set(false);
         } else {
@@ -1589,10 +1642,13 @@ export class CrmDealPanelComponent implements OnDestroy {
     this.crmService.getQuoteBootstrap(dealId).subscribe({
       next: (boot) => {
         resetChecklistSeq();
+        resetAmountSeq();
         this.quoteIncludes = checklistFromApi(boot.defaults.includes);
         this.quoteRequirements = checklistFromApi(boot.defaults.requirements);
         this.quoteBonus = checklistFromApi(boot.defaults.bonus);
-        this.quoteHonorarios = Number(boot.service?.price ?? d.estimatedValue ?? 0) || 0;
+        const price = Number(boot.service?.price ?? d.estimatedValue ?? 0) || 0;
+        this.quoteHonorarios = price;
+        this.quoteAmountLines = [createAmountLine('Servicio', price, 'add')];
         this.syncQuoteClientFromDeal(d);
         this.isLoadingQuote.set(false);
       },
@@ -1607,9 +1663,11 @@ export class CrmDealPanelComponent implements OnDestroy {
     this.quoteId = null;
     this.quoteValidUntil = this.defaultValidUntil();
     resetChecklistSeq();
+    resetAmountSeq();
     this.quoteIncludes = [];
     this.quoteRequirements = [];
     this.quoteBonus = [];
+    this.quoteAmountLines = [];
     this.syncQuoteClientFromDeal(d);
     if (dealId && !skipBootstrap) {
       this.bootstrapQuoteChecklists(dealId, d);
@@ -1623,9 +1681,11 @@ export class CrmDealPanelComponent implements OnDestroy {
     this.quoteClientEmail = d.contact?.email || '';
     this.quoteClientPhone = d.contact?.phone || d.contact?.whatsapp || '';
     this.quoteDealTitle = d.title || '';
-    if (!this.quoteHonorarios) {
-      this.quoteHonorarios = d.estimatedValue || 0;
+    if (!this.quoteAmountLines.length) {
+      const fallback = Number(this.quoteHonorarios) || d.estimatedValue || 0;
+      this.quoteAmountLines = [createAmountLine('Servicio', fallback, 'add')];
     }
+    this.quoteHonorarios = sumAmountLines(this.quoteAmountLines);
   }
 
   addChecklistItem(section: 'includes' | 'requirements' | 'bonus') {
@@ -1641,15 +1701,27 @@ export class CrmDealPanelComponent implements OnDestroy {
     if (section === 'bonus') this.quoteBonus = this.quoteBonus.filter(i => i.id !== itemId);
   }
 
+  addQuoteAmountLine(preset?: { label: string; op: QuoteAmountOp }) {
+    const label = preset?.label === 'Otro' ? '' : (preset?.label || 'Servicio');
+    const op = preset?.op || 'add';
+    this.quoteAmountLines = [...this.quoteAmountLines, createAmountLine(label, 0, op)];
+  }
+
+  removeQuoteAmountLine(id: string) {
+    if (this.quoteAmountLines.length <= 1) return;
+    this.quoteAmountLines = this.quoteAmountLines.filter((l) => l.id !== id);
+  }
+
   quoteDisplayTotal(): number {
-    return Number(this.quoteHonorarios) || 0;
+    return sumAmountLines(this.quoteAmountLines);
   }
 
   private buildQuotePayload() {
     const total = this.quoteDisplayTotal();
+    this.quoteHonorarios = total;
 
     return {
-      items: [],
+      items: amountLinesToItems(this.quoteAmountLines),
       total,
       validUntil: this.toValidUntilDatetime(this.quoteValidUntil),
       dealTitle: this.quoteDealTitle.trim() || undefined,

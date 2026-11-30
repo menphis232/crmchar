@@ -62,20 +62,53 @@ function parseChecklistForPdf(val) {
 
 function renderChecklistBlock(doc, title, items, GOLD, BLACK) {
   if (!items.length) return;
-  doc.fillColor(GOLD).fontSize(12).text(title);
-  doc.rect(doc.x, doc.y + 5, 500, 1).fill(GOLD);
-  doc.moveDown(1.2);
+  doc.fillColor(GOLD).fontSize(11).text(title);
+  doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
+  doc.moveDown(0.7);
   for (const item of items) {
-    doc.fillColor(BLACK).fontSize(10).text(`✓ ${item.text}`, { lineGap: 4 });
+    doc.fillColor(BLACK).fontSize(9).text(`✓ ${item.text}`, { lineGap: 2 });
   }
-  doc.moveDown(1.5);
+  doc.moveDown(0.8);
 }
 
 const CONCESIONARIA_DEFAULT_FOOTER =
   'Esta cotización es de carácter informativo y está sujeta a cambios sin previo aviso. Los cálculos de financiamiento pueden variar dependiendo del historial crediticio del solicitante.';
 
 const GESTOR_DEFAULT_FOOTER =
-  'Esta cotización es de carácter informativo y está sujeta a cambios sin previo aviso. Los gastos de operación pueden variar según requisitos adicionales del trámite.';
+  'Esta cotización es de carácter informativo y está sujeta a cambios sin previo aviso. El servicio puede variar según requisitos adicionales del trámite.';
+
+function parseAmountLines(quote, deal) {
+  let items = [];
+  try {
+    items = typeof quote?.items === 'string' ? JSON.parse(quote.items) : (quote?.items || []);
+  } catch {
+    items = [];
+  }
+  if (!Array.isArray(items)) items = [];
+
+  const lines = items
+    .map((item) => {
+      const label = String(item?.label || item?.name || item?.text || '').trim();
+      if (!label) return null;
+      const raw = Number(item?.price ?? item?.amount) || 0;
+      const op = item?.op === 'subtract' || item?.sign === -1 || raw < 0 ? 'subtract' : 'add';
+      return { label, amount: Math.abs(raw), op };
+    })
+    .filter(Boolean);
+
+  if (!lines.length) {
+    const fallback = Number(quote?.total || deal?.estimated_value || 0) || 0;
+    if (fallback > 0) lines.push({ label: 'Servicio', amount: fallback, op: 'add' });
+  }
+  return lines;
+}
+
+function sumAmountLines(lines) {
+  const total = (lines || []).reduce((sum, line) => (
+    line.op === 'subtract' ? sum - Number(line.amount || 0) : sum + Number(line.amount || 0)
+  ), 0);
+  return Math.max(0, Math.round(total * 100) / 100);
+}
 
 function isGestorRole(role) {
   return role === 'gestor';
@@ -142,7 +175,7 @@ function drawPdfLogoCover(doc, logoBuffer, x, y, boxSize = PDF_LOGO_BOX_PT) {
 export async function generateQuotePdf(deal, quote, orgUser, res) {
   const concesionaria = orgUser;
   const isGestor = isGestorRole(orgUser?.role);
-  const doc = new PDFDocument({ margin: 50, size: 'A4' });
+  const doc = new PDFDocument({ margin: 40, size: 'A4' });
 
   // Pipe its output to the response
   doc.pipe(res);
@@ -167,7 +200,7 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       try {
         const logoBuffer = await resolvePdfLogoBuffer(concesionaria);
         if (logoBuffer) {
-          drawPdfLogoCover(doc, logoBuffer, 50, headerStartY);
+          drawPdfLogoCover(doc, logoBuffer, 40, headerStartY);
           logoLoaded = true;
         }
       } catch (err) {
@@ -185,21 +218,21 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
           .text('.mx');
       }
 
-      doc.y = logoLoaded ? headerStartY + PDF_LOGO_BOX_PT + 10 : doc.y + 10;
+      doc.y = logoLoaded ? headerStartY + PDF_LOGO_BOX_PT + 6 : doc.y + 6;
 
       doc
         .fillColor(GRAY)
-        .fontSize(10)
-        .text(concesionaria?.name || (isGestor ? 'Gestoría Autorizada' : 'Concesionaria Autorizada'), 50, doc.y)
+        .fontSize(9)
+        .text(concesionaria?.name || (isGestor ? 'Gestoría Autorizada' : 'Concesionaria Autorizada'), 40, doc.y)
         .text(concesionaria?.email || 'contacto@tramitesvehiculares.mx');
       
-      doc.moveDown(2);
+      doc.moveDown(1);
     },
 
     title: async () => {
-      doc.fillColor(BLACK).fontSize(20).text('COTIZACIÓN FORMAL', { align: 'left' });
+      doc.fillColor(BLACK).fontSize(16).text('COTIZACIÓN FORMAL', { align: 'left' });
       
-      doc.moveDown(0.5);
+      doc.moveDown(0.3);
       const createdAt = quote.created_at ? new Date(quote.created_at) : new Date();
       const validAt = quote.valid_until ? new Date(quote.valid_until) : new Date();
       const quoteDate = Number.isNaN(createdAt.getTime())
@@ -212,48 +245,48 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       const folio = (folioRaw.includes('-') ? folioRaw.split('-').pop() : folioRaw).toUpperCase();
       
       doc
-        .fontSize(10)
+        .fontSize(9)
         .fillColor(GRAY)
         .text(`Folio: C-${folio}`)
         .text(`Fecha: ${quoteDate}`)
         .text(`Válida hasta: ${validUntil}`);
 
-      doc.moveDown(2);
+      doc.moveDown(1);
     },
 
     client: async () => {
-      doc.fillColor(GOLD).fontSize(12).text('DATOS DEL CLIENTE');
-      doc.rect(doc.x, doc.y + 5, 500, 1).fill(GOLD);
-      doc.moveDown(1.5);
+      doc.fillColor(GOLD).fontSize(11).text('DATOS DEL CLIENTE');
+      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
+      doc.moveDown(0.7);
       
-      doc.fillColor(BLACK).fontSize(10)
+      doc.fillColor(BLACK).fontSize(9)
         .text(`Nombre: ${deal.contact_name || 'N/A'}`)
         .text(`Teléfono: ${deal.contact_phone || deal.contact_whatsapp || 'N/A'}`)
         .text(`Email: ${deal.contact_email || 'N/A'}`);
 
-      doc.moveDown(2);
+      doc.moveDown(0.9);
     },
 
     auto: async () => {
       if (isGestor) return;
 
-      doc.fillColor(GOLD).fontSize(12).text('VEHÍCULO COTIZADO');
-      doc.rect(doc.x, doc.y + 5, 500, 1).fill(GOLD);
-      doc.moveDown(1.5);
+      doc.fillColor(GOLD).fontSize(11).text('VEHÍCULO COTIZADO');
+      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
+      doc.moveDown(0.7);
 
-      doc.fillColor(BLACK).fontSize(11).text(deal.title, { bold: true });
-      doc.moveDown(1);
+      doc.fillColor(BLACK).fontSize(10).text(deal.title, { bold: true });
+      doc.moveDown(0.7);
     },
 
     tramite: async () => {
       if (!isGestor) return;
 
-      doc.fillColor(GOLD).fontSize(12).text('TRÁMITE');
-      doc.rect(doc.x, doc.y + 5, 500, 1).fill(GOLD);
-      doc.moveDown(1.5);
+      doc.fillColor(GOLD).fontSize(11).text('TRÁMITE');
+      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
+      doc.moveDown(0.7);
 
-      doc.fillColor(BLACK).fontSize(11).text(deal.title || 'Trámite vehicular', { bold: true });
-      doc.moveDown(1);
+      doc.fillColor(BLACK).fontSize(10).text(deal.title || 'Trámite vehicular', { bold: true });
+      doc.moveDown(0.7);
     },
 
     includes: async () => {
@@ -274,27 +307,29 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
     total: async () => {
       if (!isGestor) return;
 
-      let items = [];
-      try { items = typeof quote?.items === 'string' ? JSON.parse(quote.items) : (quote?.items || []); } catch (e) {}
-      const itemsTotal = Array.isArray(items)
-        ? items.reduce((sum, item) => sum + Number(item?.price || 0), 0)
-        : 0;
-      const honorarios = itemsTotal > 0
-        ? itemsTotal
-        : Number(quote?.total || deal.estimated_value || 0);
+      const lines = parseAmountLines(quote, deal);
+      const total = sumAmountLines(lines);
 
+      doc.moveDown(0.3);
+      doc.fillColor(GOLD).fontSize(11).text('TOTAL DE LA COTIZACIÓN');
+      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
+      doc.moveDown(0.7);
+
+      for (const line of lines) {
+        const displayValue = line.op === 'subtract'
+          ? `-$${Number(line.amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
+          : formatMoney(line.amount);
+        doc.fillColor(GRAY).fontSize(9).text(`${line.label}:`, 40, doc.y, { continued: false });
+        doc.fillColor(BLACK).fontSize(9).text(displayValue, 340, doc.y - 11, { width: 160, align: 'right' });
+        doc.moveDown(0.45);
+      }
+
+      doc.moveDown(0.3);
+      doc.moveTo(40, doc.y).lineTo(520, doc.y).strokeColor(GOLD).lineWidth(1).stroke();
       doc.moveDown(0.5);
-      doc.fillColor(GOLD).fontSize(12).text('TOTAL DE LA COTIZACIÓN');
-      doc.rect(doc.x, doc.y + 5, 500, 1).fill(GOLD);
-      doc.moveDown(1.2);
-      doc.fillColor(GRAY).fontSize(10).text('Gastos de Operación:', 50, doc.y, { continued: false });
-      doc.fillColor(BLACK).fontSize(10).text(formatMoney(honorarios), 350, doc.y - 12, { width: 150, align: 'right' });
+      doc.fillColor(BLACK).fontSize(12).text('COSTO TOTAL:', 40, doc.y, { continued: false });
+      doc.fillColor(BLACK).fontSize(12).text(formatMoney(total), 340, doc.y - 14, { width: 160, align: 'right' });
       doc.moveDown(1);
-      doc.moveTo(50, doc.y).lineTo(550, doc.y).strokeColor(GOLD).lineWidth(1).stroke();
-      doc.moveDown(0.8);
-      doc.fillColor(BLACK).fontSize(14).text('COSTO TOTAL:', 50, doc.y, { continued: false });
-      doc.fillColor(BLACK).fontSize(14).text(formatMoney(honorarios), 350, doc.y - 16, { width: 150, align: 'right' });
-      doc.moveDown(2);
     },
 
     financial: async () => {

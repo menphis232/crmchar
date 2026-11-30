@@ -421,6 +421,7 @@ export class CrmService {
     includes?: { text: string; checked: boolean }[];
     requirements?: { text: string; checked: boolean }[];
     bonus?: { text: string; checked: boolean }[];
+    items?: { label: string; name?: string; price: number; op: 'add' | 'subtract' }[];
     downPayment?: number;
     termMonths?: number;
   }) {

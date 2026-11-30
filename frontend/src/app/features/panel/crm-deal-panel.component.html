@@ -413,9 +413,30 @@
                 </div>
               </div>
 
-              <div class="form-group" style="margin-bottom: 12px;">
-                <label>Gastos de Operación (MXN)</label>
-                <input type="number" [(ngModel)]="quoteHonorarios" min="0" step="1">
+              <div class="quote-amounts-block" style="margin-bottom: 14px;">
+                <h5>Montos</h5>
+                <p class="card-desc">Agrega Servicio, IVA, descuento u otros. El total suma o resta automáticamente.</p>
+                @for (line of quoteAmountLines; track line.id) {
+                  <div class="quote-amount-row">
+                    <input type="text" [(ngModel)]="line.label" placeholder="Concepto (ej. Servicio)">
+                    <select [(ngModel)]="line.op">
+                      <option value="add">Suma (+)</option>
+                      <option value="subtract">Resta (−)</option>
+                    </select>
+                    <input type="number" [(ngModel)]="line.amount" min="0" step="1" placeholder="0">
+                    <button type="button" class="quote-item-remove" title="Quitar" (click)="removeQuoteAmountLine(line.id)" [disabled]="quoteAmountLines.length <= 1">
+                      <svg lucideX [size]="14" aria-hidden="true"></svg>
+                    </button>
+                  </div>
+                }
+                <div class="quote-checklist-actions" style="flex-wrap:wrap;gap:6px;">
+                  @for (p of amountPresets; track p.label) {
+                    <button type="button" class="deal-outline-btn btn-with-icon" (click)="addQuoteAmountLine(p)">
+                      <svg lucidePlus [size]="14" aria-hidden="true"></svg>
+                      {{ p.label }}
+                    </button>
+                  }
+                </div>
               </div>
 
               <div class="quote-checklist-block">

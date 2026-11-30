@@ -12,8 +12,20 @@ import {
   DEFAULT_QUOTE_BONUS,
   DEFAULT_QUOTE_INCLUDES,
   DEFAULT_QUOTE_REQUIREMENTS,
+  QuoteCheckItem,
+  checklistFromTexts,
   checklistToPayload,
+  nextChecklistId,
+  resetChecklistSeq,
 } from '../../shared/quote-checklist.utils';
+import {
+  QUOTE_AMOUNT_PRESETS,
+  QuoteAmountLine,
+  QuoteAmountOp,
+  amountLinesToItems,
+  createAmountLine,
+  sumAmountLines,
+} from '../../shared/quote-amount.utils';
 
 export interface PdfBlockDef {
   id: string;
@@ -46,7 +58,7 @@ const CONCESIONARIA_DEFAULT_FOOTER =
   'Esta cotización es de carácter informativo y está sujeta a cambios sin previo aviso. Los cálculos de financiamiento pueden variar dependiendo del historial crediticio del solicitante.';
 
 const GESTOR_DEFAULT_FOOTER =
-  'Esta cotización es de carácter informativo y está sujeta a cambios sin previo aviso. Los gastos de operación pueden variar según requisitos adicionales del trámite.';
+  'Esta cotización es de carácter informativo y está sujeta a cambios sin previo aviso. El servicio puede variar según requisitos adicionales del trámite.';
 
 function blocksForRole(role?: string): PdfBlockDef[] {
   return role === 'gestor' ? [...GESTOR_BLOCKS] : [...CONCESIONARIA_BLOCKS];
@@ -76,13 +88,6 @@ function normalizeLayout(layout: string[], role?: string): string[] {
     }
   }
   return filtered;
-}
-
-function linesToList(text: string): string[] {
-  return String(text || '')
-    .split(/\r?\n/)
-    .map((line) => line.replace(/^[\s•\-–—*✓]+\s*/, '').trim())
-    .filter(Boolean);
 }
 
 @Component({
@@ -123,9 +128,17 @@ export class PdfDesignerComponent implements OnInit {
   draftValidDays = signal(7);
   draftDownPayment = signal<number | null>(null);
   draftTermMonths = signal<number | null>(null);
-  draftIncludesText = signal(DEFAULT_QUOTE_INCLUDES.join('\n'));
-  draftRequirementsText = signal(DEFAULT_QUOTE_REQUIREMENTS.join('\n'));
-  draftBonusText = signal(DEFAULT_QUOTE_BONUS.join('\n'));
+  draftIncludes = signal<QuoteCheckItem[]>(checklistFromTexts(DEFAULT_QUOTE_INCLUDES));
+  draftRequirements = signal<QuoteCheckItem[]>(checklistFromTexts(DEFAULT_QUOTE_REQUIREMENTS));
+  draftBonus = signal<QuoteCheckItem[]>(checklistFromTexts(DEFAULT_QUOTE_BONUS));
+  draftAmountLines = signal<QuoteAmountLine[]>([createAmountLine('Servicio', 4500, 'add')]);
+  /** Fuerza refresco de preview al editar texto/monto con ngModel. */
+  draftTick = signal(0);
+  readonly amountPresets = QUOTE_AMOUNT_PRESETS;
+
+  touchDraft() {
+    this.draftTick.update((n) => n + 1);
+  }
 
   previewLogoUrl = computed(() => {
     return this.pdfLogoUrl()
@@ -147,8 +160,19 @@ export class PdfDesignerComponent implements OnInit {
       || (this.isGestor() ? 'Cambio de propietario — Morelos' : 'Volkswagen Jetta 2024 - Comfortline'),
   );
   previewTotal = computed(() => {
+    this.draftTick();
+    if (this.isGestor()) {
+      const fromLines = sumAmountLines(this.draftAmountLines());
+      if (fromLines > 0) return fromLines;
+      return 4500;
+    }
     const n = Number(this.draftTotal());
-    return Number.isFinite(n) && n >= 0 ? n : (this.isGestor() ? 4500 : 350000);
+    return Number.isFinite(n) && n >= 0 ? n : 350000;
+  });
+  previewAmountLines = computed(() => {
+    this.draftTick();
+    const lines = this.draftAmountLines().filter((l) => String(l.label || '').trim());
+    return lines.length ? lines : [createAmountLine('Servicio', this.previewTotal(), 'add')];
   });
   previewDownPayment = computed(() => {
     const n = Number(this.draftDownPayment());
@@ -162,15 +186,18 @@ export class PdfDesignerComponent implements OnInit {
     Math.max(0, this.previewTotal() - this.previewDownPayment()),
   );
   previewIncludes = computed(() => {
-    const lines = linesToList(this.draftIncludesText());
+    this.draftTick();
+    const lines = this.draftIncludes().filter((i) => i.checked && i.text.trim()).map((i) => i.text.trim());
     return lines.length ? lines : DEFAULT_QUOTE_INCLUDES.slice(0, 5);
   });
   previewRequirements = computed(() => {
-    const lines = linesToList(this.draftRequirementsText());
+    this.draftTick();
+    const lines = this.draftRequirements().filter((i) => i.checked && i.text.trim()).map((i) => i.text.trim());
     return lines.length ? lines : DEFAULT_QUOTE_REQUIREMENTS.slice(0, 4);
   });
   previewBonus = computed(() => {
-    const lines = linesToList(this.draftBonusText());
+    this.draftTick();
+    const lines = this.draftBonus().filter((i) => i.checked && i.text.trim()).map((i) => i.text.trim());
     return lines.length ? lines : DEFAULT_QUOTE_BONUS;
   });
   previewFolio = computed(() => 'C-BORRADOR');
@@ -220,12 +247,46 @@ export class PdfDesignerComponent implements OnInit {
   loadQuoteTemplates() {
     this.crm.getQuoteTemplates().subscribe({
       next: (tpl) => {
-        if (tpl.includes?.length) this.draftIncludesText.set(tpl.includes.join('\n'));
-        if (tpl.requirements?.length) this.draftRequirementsText.set(tpl.requirements.join('\n'));
-        if (tpl.bonus?.length) this.draftBonusText.set(tpl.bonus.join('\n'));
+        resetChecklistSeq();
+        if (tpl.includes?.length) this.draftIncludes.set(checklistFromTexts(tpl.includes));
+        if (tpl.requirements?.length) this.draftRequirements.set(checklistFromTexts(tpl.requirements));
+        if (tpl.bonus?.length) this.draftBonus.set(checklistFromTexts(tpl.bonus));
+        this.touchDraft();
       },
       error: () => { /* se quedan los defaults */ },
     });
+  }
+
+  addDraftChecklistItem(section: 'includes' | 'requirements' | 'bonus') {
+    const item: QuoteCheckItem = { id: nextChecklistId(section), text: '', checked: true };
+    if (section === 'includes') this.draftIncludes.update((list) => [...list, item]);
+    if (section === 'requirements') this.draftRequirements.update((list) => [...list, item]);
+    if (section === 'bonus') this.draftBonus.update((list) => [...list, item]);
+    this.touchDraft();
+  }
+
+  removeDraftChecklistItem(section: 'includes' | 'requirements' | 'bonus', itemId: string) {
+    if (section === 'includes') this.draftIncludes.update((list) => list.filter((i) => i.id !== itemId));
+    if (section === 'requirements') this.draftRequirements.update((list) => list.filter((i) => i.id !== itemId));
+    if (section === 'bonus') this.draftBonus.update((list) => list.filter((i) => i.id !== itemId));
+    this.touchDraft();
+  }
+
+  addAmountLine(preset?: { label: string; op: QuoteAmountOp }) {
+    const label = preset?.label === 'Otro' ? '' : (preset?.label || 'Servicio');
+    const op = preset?.op || 'add';
+    this.draftAmountLines.update((list) => [...list, createAmountLine(label, 0, op)]);
+    this.touchDraft();
+  }
+
+  removeAmountLine(id: string) {
+    if (this.draftAmountLines().length <= 1) return;
+    this.draftAmountLines.update((list) => list.filter((l) => l.id !== id));
+    this.touchDraft();
+  }
+
+  draftAmountTotal(): number {
+    return sumAmountLines(this.draftAmountLines());
   }
 
   drop(event: CdkDragDrop<PdfBlockDef[]>) {
@@ -302,7 +363,9 @@ export class PdfDesignerComponent implements OnInit {
   downloadAdhocPdf() {
     const clientName = this.draftClientName().trim();
     const title = this.draftTitle().trim();
-    const total = Number(this.draftTotal());
+    const total = this.isGestor()
+      ? this.draftAmountTotal()
+      : Number(this.draftTotal());
 
     if (!clientName) {
       this.message.set('Escribe el nombre del cliente para descargar.');
@@ -320,15 +383,10 @@ export class PdfDesignerComponent implements OnInit {
       return;
     }
 
-    const includes = checklistToPayload(
-      linesToList(this.draftIncludesText()).map((text, i) => ({ id: `i-${i}`, text, checked: true })),
-    );
-    const requirements = checklistToPayload(
-      linesToList(this.draftRequirementsText()).map((text, i) => ({ id: `r-${i}`, text, checked: true })),
-    );
-    const bonus = checklistToPayload(
-      linesToList(this.draftBonusText()).map((text, i) => ({ id: `b-${i}`, text, checked: true })),
-    );
+    const includes = checklistToPayload(this.draftIncludes());
+    const requirements = checklistToPayload(this.draftRequirements());
+    const bonus = checklistToPayload(this.draftBonus());
+    const items = this.isGestor() ? amountLinesToItems(this.draftAmountLines()) : undefined;
 
     this.isDownloading.set(true);
     this.message.set('');
@@ -342,6 +400,7 @@ export class PdfDesignerComponent implements OnInit {
       includes: this.isGestor() ? includes : undefined,
       requirements: this.isGestor() ? requirements : undefined,
       bonus: this.isGestor() ? bonus : undefined,
+      items,
       downPayment: !this.isGestor() ? (Number(this.draftDownPayment()) || 0) : undefined,
       termMonths: !this.isGestor() ? (Number(this.draftTermMonths()) || 0) : undefined,
     }).subscribe({

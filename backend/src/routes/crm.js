@@ -2726,6 +2726,7 @@ router.post('/quotes/adhoc-pdf', async (req, res) => {
       includes,
       requirements,
       bonus,
+      items,
       downPayment,
       termMonths,
     } = req.body || {};
@@ -2735,7 +2736,27 @@ router.post('/quotes/adhoc-pdf', async (req, res) => {
     if (!name) return res.status(400).json({ error: 'Indica el nombre del cliente' });
     if (!dealTitle) return res.status(400).json({ error: 'Indica el trámite o vehículo' });
 
-    const amount = Number(total);
+    const normalizeItems = (val) => {
+      if (!Array.isArray(val)) return [];
+      return val
+        .map((item) => {
+          const label = String(item?.label || item?.name || item?.text || '').trim();
+          if (!label) return null;
+          const raw = Number(item?.price ?? item?.amount) || 0;
+          const op = item?.op === 'subtract' || item?.sign === -1 || raw < 0 ? 'subtract' : 'add';
+          return { label, name: label, price: Math.abs(raw), op };
+        })
+        .filter(Boolean);
+    };
+
+    const amountLines = normalizeItems(items);
+    const amountFromLines = amountLines.reduce(
+      (sum, line) => (line.op === 'subtract' ? sum - line.price : sum + line.price),
+      0,
+    );
+    const amount = amountLines.length
+      ? Math.max(0, Math.round(amountFromLines * 100) / 100)
+      : Number(total);
     if (!Number.isFinite(amount) || amount < 0) {
       return res.status(400).json({ error: 'El monto no es válido' });
     }
@@ -2777,7 +2798,9 @@ router.post('/quotes/adhoc-pdf', async (req, res) => {
       created_at: created.toISOString(),
       valid_until: validUntil.toISOString(),
       total: amount,
-      items: [],
+      items: amountLines.length
+        ? amountLines
+        : [{ label: 'Servicio', name: 'Servicio', price: amount, op: 'add' }],
       includes_list: toChecklist(includes),
       requirements_list: toChecklist(requirements),
       bonus_list: toChecklist(bonus),
