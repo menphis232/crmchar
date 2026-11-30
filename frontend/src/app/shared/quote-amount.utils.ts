@@ -50,13 +50,18 @@ export function sumAmountLines(lines: QuoteAmountLine[]): number {
 }
 
 /** Payload para API / PDF (items JSON). */
-export function amountLinesToItems(lines: QuoteAmountLine[]) {
+export function amountLinesToItems(lines: QuoteAmountLine[]): {
+  label: string;
+  name: string;
+  price: number;
+  op: QuoteAmountOp;
+}[] {
   return (lines || [])
     .map((line) => ({
       label: String(line.label || '').trim() || 'Concepto',
       name: String(line.label || '').trim() || 'Concepto',
       price: Number(line.amount) || 0,
-      op: line.op === 'subtract' ? 'subtract' : 'add',
+      op: (line.op === 'subtract' ? 'subtract' : 'add') as QuoteAmountOp,
     }))
     .filter((line) => line.label);
 }
