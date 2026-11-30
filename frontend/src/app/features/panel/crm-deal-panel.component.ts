@@ -1,6 +1,7 @@
 import { Component, input, output, signal, computed, effect, inject, NgZone, OnDestroy, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe, UpperCasePipe, JsonPipe, KeyValuePipe } from '@angular/common';
+import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 import { formatDateOnlyMx } from '../../shared/date-only.util';
 import { MxDateInputComponent } from '../../shared/mx-date-input.component';
 import {
@@ -20,8 +21,6 @@ import {
   LucideX,
   LucideTrash2,
   LucideBanknote,
-  LucideChevronUp,
-  LucideChevronDown,
 } from '@lucide/angular';
 import { CrmService, FinancesService, GestoresService, MpService, UploadService, CHAT_ATTACHMENT_ACCEPT } from '../../core/api.service';
 import { CrmDeal, CrmContactVehicleDocument, LOST_REASONS, MessageTemplate, CrmTeamMember, PeritoAssignOption, GestorService } from '../../models';
@@ -37,7 +36,6 @@ import {
   checklistToPayload,
   nextChecklistId,
   resetChecklistSeq,
-  moveChecklistItem,
 } from '../../shared/quote-checklist.utils';
 import {
   QUOTE_AMOUNT_PRESETS,
@@ -56,7 +54,7 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
 @Component({
   selector: 'app-crm-deal-panel',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, UpperCasePipe, JsonPipe, KeyValuePipe, MxDateInputComponent, LucideX, LucideTrash2, LucideUser, LucideMail, LucidePhone, LucideMessageCircle, LucideTimer, LucideCircleCheck, LucideHourglass, LucideCreditCard, LucideSparkles, LucidePlus, LucideSend, LucidePaperclip, LucideBanknote, LucideChevronUp, LucideChevronDown],
+  imports: [FormsModule, DragDropModule, DatePipe, DecimalPipe, UpperCasePipe, JsonPipe, KeyValuePipe, MxDateInputComponent, LucideX, LucideTrash2, LucideUser, LucideMail, LucidePhone, LucideMessageCircle, LucideTimer, LucideCircleCheck, LucideHourglass, LucideCreditCard, LucideSparkles, LucidePlus, LucideSend, LucidePaperclip, LucideBanknote],
   templateUrl: './crm-deal-panel.component.html',
   styleUrl: './panel-dashboard.css',
   styles: [`
@@ -1191,12 +1189,18 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
       text-transform: uppercase;
       color: #676879;
     }
+    .quote-checklist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
     .quote-checklist-row {
       display: grid;
-      grid-template-columns: 24px 28px 1fr;
+      grid-template-columns: 22px 24px 1fr;
       gap: 8px;
       align-items: center;
       margin-bottom: 8px;
+      background: transparent;
     }
     .quote-checklist-row.is-off input[type="text"] {
       text-decoration: line-through;
@@ -1212,27 +1216,29 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
       width: 100%;
       box-sizing: border-box;
     }
-    .quote-move-btns {
-      display: inline-flex;
-      flex-direction: column;
-      gap: 2px;
+    .quote-drag-handle {
+      cursor: grab;
+      user-select: none;
+      color: #9ca0ad;
+      font-size: 14px;
+      letter-spacing: -2px;
+      line-height: 1;
+      text-align: center;
     }
-    .quote-move-btns button {
-      width: 26px;
-      height: 16px;
-      padding: 0;
-      border: 1px solid #e6e9ef;
-      border-radius: 4px;
+    .quote-drag-handle:active { cursor: grabbing; }
+    .cdk-drag-preview {
+      box-sizing: border-box;
+      padding: 6px 8px;
+      border-radius: 8px;
       background: #fff;
-      color: #676879;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      border: 1px solid #e6e9ef;
+      box-shadow: 0 8px 20px rgba(50, 51, 56, 0.16);
     }
-    .quote-move-btns button:disabled {
+    .cdk-drag-placeholder {
       opacity: 0.35;
-      cursor: not-allowed;
+    }
+    .cdk-drag-animating {
+      transition: transform 180ms cubic-bezier(0, 0, 0.2, 1);
     }
     .quote-amounts-block {
       margin: 10px 0 14px;
@@ -1724,10 +1730,23 @@ export class CrmDealPanelComponent implements OnDestroy {
     if (section === 'bonus') this.quoteBonus = [...this.quoteBonus, item];
   }
 
-  moveQuoteChecklist(section: 'includes' | 'requirements' | 'bonus', index: number, dir: -1 | 1) {
-    if (section === 'includes') this.quoteIncludes = moveChecklistItem(this.quoteIncludes, index, dir);
-    if (section === 'requirements') this.quoteRequirements = moveChecklistItem(this.quoteRequirements, index, dir);
-    if (section === 'bonus') this.quoteBonus = moveChecklistItem(this.quoteBonus, index, dir);
+  dropQuoteChecklist(section: 'includes' | 'requirements' | 'bonus', event: CdkDragDrop<QuoteCheckItem[]>) {
+    if (event.previousIndex === event.currentIndex) return;
+    if (section === 'includes') {
+      const next = [...this.quoteIncludes];
+      moveItemInArray(next, event.previousIndex, event.currentIndex);
+      this.quoteIncludes = next;
+    }
+    if (section === 'requirements') {
+      const next = [...this.quoteRequirements];
+      moveItemInArray(next, event.previousIndex, event.currentIndex);
+      this.quoteRequirements = next;
+    }
+    if (section === 'bonus') {
+      const next = [...this.quoteBonus];
+      moveItemInArray(next, event.previousIndex, event.currentIndex);
+      this.quoteBonus = next;
+    }
   }
 
   addQuoteAmountLine(preset?: { label: string; op: QuoteAmountOp }) {

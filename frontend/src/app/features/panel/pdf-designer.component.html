@@ -69,17 +69,16 @@
         @if (isGestor()) {
           <div class="quote-checklist-block">
             <h5>Qué incluye</h5>
-            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). ↑↓ para ordenar.</p>
-            @for (item of draftIncludes(); track item.id; let i = $index) {
-              <div class="quote-checklist-row" [class.is-off]="!item.checked">
-                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
-                <div class="quote-move-btns">
-                  <button type="button" class="btn-ghost small" title="Subir" (click)="moveDraftChecklist('includes', i, -1)" [disabled]="i === 0">↑</button>
-                  <button type="button" class="btn-ghost small" title="Bajar" (click)="moveDraftChecklist('includes', i, 1)" [disabled]="i === draftIncludes().length - 1">↓</button>
+            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). Arrastra ⋮⋮ para ordenar.</p>
+            <div class="quote-checklist-list" cdkDropList (cdkDropListDropped)="dropDraftChecklist('includes', $event)">
+              @for (item of draftIncludes(); track item.id) {
+                <div class="quote-checklist-row" cdkDrag [class.is-off]="!item.checked">
+                  <span class="quote-drag-handle" cdkDragHandle title="Arrastrar">⋮⋮</span>
+                  <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
+                  <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Ítem incluido" />
                 </div>
-                <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Ítem incluido" />
-              </div>
-            }
+              }
+            </div>
             <div class="quote-checklist-actions">
               <button type="button" class="btn-ghost small" (click)="addDraftChecklistItem('includes')">+ Agregar ítem</button>
             </div>
@@ -87,17 +86,16 @@
 
           <div class="quote-checklist-block">
             <h5>Requisitos</h5>
-            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). ↑↓ para ordenar.</p>
-            @for (item of draftRequirements(); track item.id; let i = $index) {
-              <div class="quote-checklist-row" [class.is-off]="!item.checked">
-                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
-                <div class="quote-move-btns">
-                  <button type="button" class="btn-ghost small" title="Subir" (click)="moveDraftChecklist('requirements', i, -1)" [disabled]="i === 0">↑</button>
-                  <button type="button" class="btn-ghost small" title="Bajar" (click)="moveDraftChecklist('requirements', i, 1)" [disabled]="i === draftRequirements().length - 1">↓</button>
+            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). Arrastra ⋮⋮ para ordenar.</p>
+            <div class="quote-checklist-list" cdkDropList (cdkDropListDropped)="dropDraftChecklist('requirements', $event)">
+              @for (item of draftRequirements(); track item.id) {
+                <div class="quote-checklist-row" cdkDrag [class.is-off]="!item.checked">
+                  <span class="quote-drag-handle" cdkDragHandle title="Arrastrar">⋮⋮</span>
+                  <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
+                  <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Documento o requisito" />
                 </div>
-                <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Documento o requisito" />
-              </div>
-            }
+              }
+            </div>
             <div class="quote-checklist-actions">
               <button type="button" class="btn-ghost small" (click)="addDraftChecklistItem('requirements')">+ Agregar requisito</button>
             </div>
@@ -105,17 +103,16 @@
 
           <div class="quote-checklist-block">
             <h5>Bonus</h5>
-            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). ↑↓ para ordenar.</p>
-            @for (item of draftBonus(); track item.id; let i = $index) {
-              <div class="quote-checklist-row" [class.is-off]="!item.checked">
-                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
-                <div class="quote-move-btns">
-                  <button type="button" class="btn-ghost small" title="Subir" (click)="moveDraftChecklist('bonus', i, -1)" [disabled]="i === 0">↑</button>
-                  <button type="button" class="btn-ghost small" title="Bajar" (click)="moveDraftChecklist('bonus', i, 1)" [disabled]="i === draftBonus().length - 1">↓</button>
+            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). Arrastra ⋮⋮ para ordenar.</p>
+            <div class="quote-checklist-list" cdkDropList (cdkDropListDropped)="dropDraftChecklist('bonus', $event)">
+              @for (item of draftBonus(); track item.id) {
+                <div class="quote-checklist-row" cdkDrag [class.is-off]="!item.checked">
+                  <span class="quote-drag-handle" cdkDragHandle title="Arrastrar">⋮⋮</span>
+                  <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
+                  <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Beneficio" />
                 </div>
-                <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Beneficio" />
-              </div>
-            }
+              }
+            </div>
             <div class="quote-checklist-actions">
               <button type="button" class="btn-ghost small" (click)="addDraftChecklistItem('bonus')">+ Agregar bonus</button>
             </div>

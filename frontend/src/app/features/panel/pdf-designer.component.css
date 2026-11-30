@@ -43,18 +43,36 @@
   flex-shrink: 0;
 }
 
-.quote-move-btns {
-  display: inline-flex;
+.quote-checklist-list {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
-  flex-shrink: 0;
+  gap: 6px;
 }
 
-.quote-move-btns .btn-ghost.small {
-  padding: 0 6px;
-  min-width: 26px;
-  line-height: 1.2;
-  font-size: 11px;
+.quote-drag-handle {
+  cursor: grab;
+  user-select: none;
+  color: #9ca3af;
+  font-size: 14px;
+  letter-spacing: -2px;
+  line-height: 1;
+  flex-shrink: 0;
+  padding: 4px 2px;
+}
+
+.quote-drag-handle:active { cursor: grabbing; }
+
+.quote-checklist-list .cdk-drag-preview {
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #1f2937;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+
+.quote-checklist-list .cdk-drag-placeholder {
+  opacity: 0.35;
 }
 
 .quote-checklist-row .form-control,

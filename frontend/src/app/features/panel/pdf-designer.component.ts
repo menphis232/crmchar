@@ -17,7 +17,6 @@ import {
   checklistToPayload,
   nextChecklistId,
   resetChecklistSeq,
-  moveChecklistItem,
 } from '../../shared/quote-checklist.utils';
 import {
   QUOTE_AMOUNT_PRESETS,
@@ -266,10 +265,16 @@ export class PdfDesignerComponent implements OnInit {
     this.touchDraft();
   }
 
-  moveDraftChecklist(section: 'includes' | 'requirements' | 'bonus', index: number, dir: -1 | 1) {
-    if (section === 'includes') this.draftIncludes.update((list) => moveChecklistItem(list, index, dir));
-    if (section === 'requirements') this.draftRequirements.update((list) => moveChecklistItem(list, index, dir));
-    if (section === 'bonus') this.draftBonus.update((list) => moveChecklistItem(list, index, dir));
+  dropDraftChecklist(section: 'includes' | 'requirements' | 'bonus', event: CdkDragDrop<QuoteCheckItem[]>) {
+    if (event.previousIndex === event.currentIndex) return;
+    const apply = (list: QuoteCheckItem[]) => {
+      const next = [...list];
+      moveItemInArray(next, event.previousIndex, event.currentIndex);
+      return next;
+    };
+    if (section === 'includes') this.draftIncludes.update(apply);
+    if (section === 'requirements') this.draftRequirements.update(apply);
+    if (section === 'bonus') this.draftBonus.update(apply);
     this.touchDraft();
   }
 
