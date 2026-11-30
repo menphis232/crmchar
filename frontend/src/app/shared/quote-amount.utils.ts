@@ -80,13 +80,13 @@ export function amountLinesFromItems(
   for (const raw of arr) {
     if (!raw || typeof raw !== 'object') continue;
     const row = raw as Record<string, unknown>;
-    const label = String(row.label || row.name || row.text || '').trim();
+    const label = String(row['label'] || row['name'] || row['text'] || '').trim();
     if (!label) continue;
     const op: QuoteAmountOp =
-      row.op === 'subtract' || row.sign === -1 || Number(row.price) < 0
+      row['op'] === 'subtract' || row['sign'] === -1 || Number(row['price']) < 0
         ? 'subtract'
         : 'add';
-    const amount = Math.abs(Number(row.price ?? row.amount) || 0);
+    const amount = Math.abs(Number(row['price'] ?? row['amount']) || 0);
     lines.push(createAmountLine(label, amount, op));
   }
 
