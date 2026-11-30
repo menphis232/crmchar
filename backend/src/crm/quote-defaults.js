@@ -87,9 +87,23 @@ export async function getUserQuoteTemplates(uid) {
 }
 
 export async function syncUserQuoteTemplates(uid, { includes, requirements, bonus }) {
-  const texts = (list) => (list || [])
-    .map((i) => String(i?.text || i || '').trim())
-    .filter(Boolean);
+  // Conserva plantilla previa + defaults: desmarcar/quitar de una cotización no borra el catálogo.
+  const prev = await getUserQuoteTemplates(uid);
+  const mergeOrdered = (current, previous) => {
+    const seen = new Set();
+    const out = [];
+    for (const raw of [...(current || []), ...(previous || [])]) {
+      const text = typeof raw === 'string'
+        ? raw.trim()
+        : String(raw?.text || raw || '').trim();
+      if (!text) continue;
+      const key = text.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(text);
+    }
+    return out;
+  };
   await run(
     `UPDATE users SET
       quote_includes_templates = ?,
@@ -97,9 +111,9 @@ export async function syncUserQuoteTemplates(uid, { includes, requirements, bonu
       quote_bonus_templates = ?
     WHERE id = ?`,
     [
-      JSON.stringify(texts(includes)),
-      JSON.stringify(texts(requirements)),
-      JSON.stringify(texts(bonus)),
+      JSON.stringify(mergeOrdered(includes, prev.includes)),
+      JSON.stringify(mergeOrdered(requirements, prev.requirements)),
+      JSON.stringify(mergeOrdered(bonus, prev.bonus)),
       uid,
     ],
   );

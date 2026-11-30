@@ -69,11 +69,15 @@
         @if (isGestor()) {
           <div class="quote-checklist-block">
             <h5>Qué incluye</h5>
-            @for (item of draftIncludes(); track item.id) {
-              <div class="quote-checklist-row">
-                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" />
+            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). ↑↓ para ordenar.</p>
+            @for (item of draftIncludes(); track item.id; let i = $index) {
+              <div class="quote-checklist-row" [class.is-off]="!item.checked">
+                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
+                <div class="quote-move-btns">
+                  <button type="button" class="btn-ghost small" title="Subir" (click)="moveDraftChecklist('includes', i, -1)" [disabled]="i === 0">↑</button>
+                  <button type="button" class="btn-ghost small" title="Bajar" (click)="moveDraftChecklist('includes', i, 1)" [disabled]="i === draftIncludes().length - 1">↓</button>
+                </div>
                 <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Ítem incluido" />
-                <button type="button" class="quote-item-remove" title="Quitar" (click)="removeDraftChecklistItem('includes', item.id)">×</button>
               </div>
             }
             <div class="quote-checklist-actions">
@@ -83,11 +87,15 @@
 
           <div class="quote-checklist-block">
             <h5>Requisitos</h5>
-            @for (item of draftRequirements(); track item.id) {
-              <div class="quote-checklist-row">
-                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" />
+            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). ↑↓ para ordenar.</p>
+            @for (item of draftRequirements(); track item.id; let i = $index) {
+              <div class="quote-checklist-row" [class.is-off]="!item.checked">
+                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
+                <div class="quote-move-btns">
+                  <button type="button" class="btn-ghost small" title="Subir" (click)="moveDraftChecklist('requirements', i, -1)" [disabled]="i === 0">↑</button>
+                  <button type="button" class="btn-ghost small" title="Bajar" (click)="moveDraftChecklist('requirements', i, 1)" [disabled]="i === draftRequirements().length - 1">↓</button>
+                </div>
                 <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Documento o requisito" />
-                <button type="button" class="quote-item-remove" title="Quitar" (click)="removeDraftChecklistItem('requirements', item.id)">×</button>
               </div>
             }
             <div class="quote-checklist-actions">
@@ -97,11 +105,15 @@
 
           <div class="quote-checklist-block">
             <h5>Bonus</h5>
-            @for (item of draftBonus(); track item.id) {
-              <div class="quote-checklist-row">
-                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" />
+            <p class="create-hint" style="text-align:left;margin:0;">Desmarca lo que no uses (no se borra). ↑↓ para ordenar.</p>
+            @for (item of draftBonus(); track item.id; let i = $index) {
+              <div class="quote-checklist-row" [class.is-off]="!item.checked">
+                <input type="checkbox" [(ngModel)]="item.checked" (ngModelChange)="touchDraft()" title="Incluir" />
+                <div class="quote-move-btns">
+                  <button type="button" class="btn-ghost small" title="Subir" (click)="moveDraftChecklist('bonus', i, -1)" [disabled]="i === 0">↑</button>
+                  <button type="button" class="btn-ghost small" title="Bajar" (click)="moveDraftChecklist('bonus', i, 1)" [disabled]="i === draftBonus().length - 1">↓</button>
+                </div>
                 <input class="form-control" type="text" [(ngModel)]="item.text" (ngModelChange)="touchDraft()" placeholder="Beneficio" />
-                <button type="button" class="quote-item-remove" title="Quitar" (click)="removeDraftChecklistItem('bonus', item.id)">×</button>
               </div>
             }
             <div class="quote-checklist-actions">

@@ -72,6 +72,17 @@ export function checklistToPayload(items: QuoteCheckItem[]) {
     .filter((item) => item.text);
 }
 
+/** Sube/baja un ítem del checklist (dir: -1 arriba, +1 abajo). */
+export function moveChecklistItem<T>(list: T[], index: number, dir: -1 | 1): T[] {
+  const j = index + dir;
+  if (index < 0 || j < 0 || j >= list.length) return list;
+  const next = [...list];
+  const tmp = next[index];
+  next[index] = next[j];
+  next[j] = tmp;
+  return next;
+}
+
 export function mergeTextLists(...lists: string[][]): string[] {
   const seen = new Set<string>();
   const out: string[] = [];

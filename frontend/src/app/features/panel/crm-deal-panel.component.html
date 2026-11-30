@@ -441,16 +441,22 @@
 
               <div class="quote-checklist-block">
                 <h5>Qué incluye</h5>
+                <p class="card-desc">Desmarca lo que no uses (no se borra). Usa ↑↓ para ordenar.</p>
                 @if (quoteIncludes.length === 0) {
                   <p class="card-desc">Sin ítems. Agrega opciones o guarda para cargar la plantilla predeterminada.</p>
                 } @else {
-                  @for (item of quoteIncludes; track item.id) {
-                    <div class="quote-checklist-row">
-                      <input type="checkbox" [(ngModel)]="item.checked">
+                  @for (item of quoteIncludes; track item.id; let i = $index) {
+                    <div class="quote-checklist-row" [class.is-off]="!item.checked">
+                      <input type="checkbox" [(ngModel)]="item.checked" title="Incluir en esta cotización">
+                      <div class="quote-move-btns">
+                        <button type="button" title="Subir" (click)="moveQuoteChecklist('includes', i, -1)" [disabled]="i === 0">
+                          <svg lucideChevronUp [size]="12" aria-hidden="true"></svg>
+                        </button>
+                        <button type="button" title="Bajar" (click)="moveQuoteChecklist('includes', i, 1)" [disabled]="i === quoteIncludes.length - 1">
+                          <svg lucideChevronDown [size]="12" aria-hidden="true"></svg>
+                        </button>
+                      </div>
                       <input type="text" [(ngModel)]="item.text" placeholder="Descripción del servicio incluido">
-                      <button type="button" class="quote-item-remove" title="Quitar" (click)="removeChecklistItem('includes', item.id)">
-                        <svg lucideX [size]="14" aria-hidden="true"></svg>
-                      </button>
                     </div>
                   }
                 }
@@ -464,16 +470,22 @@
 
               <div class="quote-checklist-block">
                 <h5>Requisitos</h5>
+                <p class="card-desc">Desmarca lo que no uses (no se borra). Usa ↑↓ para ordenar.</p>
                 @if (quoteRequirements.length === 0) {
                   <p class="card-desc">Se cargan del servicio y de tu plantilla. Agrega los que necesites.</p>
                 } @else {
-                  @for (item of quoteRequirements; track item.id) {
-                    <div class="quote-checklist-row">
-                      <input type="checkbox" [(ngModel)]="item.checked">
+                  @for (item of quoteRequirements; track item.id; let i = $index) {
+                    <div class="quote-checklist-row" [class.is-off]="!item.checked">
+                      <input type="checkbox" [(ngModel)]="item.checked" title="Incluir en esta cotización">
+                      <div class="quote-move-btns">
+                        <button type="button" title="Subir" (click)="moveQuoteChecklist('requirements', i, -1)" [disabled]="i === 0">
+                          <svg lucideChevronUp [size]="12" aria-hidden="true"></svg>
+                        </button>
+                        <button type="button" title="Bajar" (click)="moveQuoteChecklist('requirements', i, 1)" [disabled]="i === quoteRequirements.length - 1">
+                          <svg lucideChevronDown [size]="12" aria-hidden="true"></svg>
+                        </button>
+                      </div>
                       <input type="text" [(ngModel)]="item.text" placeholder="Documento o requisito">
-                      <button type="button" class="quote-item-remove" title="Quitar" (click)="removeChecklistItem('requirements', item.id)">
-                        <svg lucideX [size]="14" aria-hidden="true"></svg>
-                      </button>
                     </div>
                   }
                 }
@@ -487,16 +499,22 @@
 
               <div class="quote-checklist-block">
                 <h5>Bonus</h5>
+                <p class="card-desc">Desmarca lo que no uses (no se borra). Usa ↑↓ para ordenar.</p>
                 @if (quoteBonus.length === 0) {
                   <p class="card-desc">Beneficios adicionales para el cliente.</p>
                 } @else {
-                  @for (item of quoteBonus; track item.id) {
-                    <div class="quote-checklist-row">
-                      <input type="checkbox" [(ngModel)]="item.checked">
+                  @for (item of quoteBonus; track item.id; let i = $index) {
+                    <div class="quote-checklist-row" [class.is-off]="!item.checked">
+                      <input type="checkbox" [(ngModel)]="item.checked" title="Incluir en esta cotización">
+                      <div class="quote-move-btns">
+                        <button type="button" title="Subir" (click)="moveQuoteChecklist('bonus', i, -1)" [disabled]="i === 0">
+                          <svg lucideChevronUp [size]="12" aria-hidden="true"></svg>
+                        </button>
+                        <button type="button" title="Bajar" (click)="moveQuoteChecklist('bonus', i, 1)" [disabled]="i === quoteBonus.length - 1">
+                          <svg lucideChevronDown [size]="12" aria-hidden="true"></svg>
+                        </button>
+                      </div>
                       <input type="text" [(ngModel)]="item.text" placeholder="Beneficio bonus">
-                      <button type="button" class="quote-item-remove" title="Quitar" (click)="removeChecklistItem('bonus', item.id)">
-                        <svg lucideX [size]="14" aria-hidden="true"></svg>
-                      </button>
                     </div>
                   }
                 }

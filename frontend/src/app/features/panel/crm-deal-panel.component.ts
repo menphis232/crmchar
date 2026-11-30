@@ -20,6 +20,8 @@ import {
   LucideX,
   LucideTrash2,
   LucideBanknote,
+  LucideChevronUp,
+  LucideChevronDown,
 } from '@lucide/angular';
 import { CrmService, FinancesService, GestoresService, MpService, UploadService, CHAT_ATTACHMENT_ACCEPT } from '../../core/api.service';
 import { CrmDeal, CrmContactVehicleDocument, LOST_REASONS, MessageTemplate, CrmTeamMember, PeritoAssignOption, GestorService } from '../../models';
@@ -35,6 +37,7 @@ import {
   checklistToPayload,
   nextChecklistId,
   resetChecklistSeq,
+  moveChecklistItem,
 } from '../../shared/quote-checklist.utils';
 import {
   QUOTE_AMOUNT_PRESETS,
@@ -53,7 +56,7 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
 @Component({
   selector: 'app-crm-deal-panel',
   standalone: true,
-  imports: [FormsModule, DatePipe, DecimalPipe, UpperCasePipe, JsonPipe, KeyValuePipe, MxDateInputComponent, LucideX, LucideTrash2, LucideUser, LucideMail, LucidePhone, LucideMessageCircle, LucideTimer, LucideCircleCheck, LucideHourglass, LucideCreditCard, LucideSparkles, LucidePlus, LucideSend, LucidePaperclip, LucideBanknote],
+  imports: [FormsModule, DatePipe, DecimalPipe, UpperCasePipe, JsonPipe, KeyValuePipe, MxDateInputComponent, LucideX, LucideTrash2, LucideUser, LucideMail, LucidePhone, LucideMessageCircle, LucideTimer, LucideCircleCheck, LucideHourglass, LucideCreditCard, LucideSparkles, LucidePlus, LucideSend, LucidePaperclip, LucideBanknote, LucideChevronUp, LucideChevronDown],
   templateUrl: './crm-deal-panel.component.html',
   styleUrl: './panel-dashboard.css',
   styles: [`
@@ -1190,10 +1193,14 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
     }
     .quote-checklist-row {
       display: grid;
-      grid-template-columns: 24px 1fr 36px;
+      grid-template-columns: 24px 28px 1fr;
       gap: 8px;
       align-items: center;
       margin-bottom: 8px;
+    }
+    .quote-checklist-row.is-off input[type="text"] {
+      text-decoration: line-through;
+      opacity: 0.55;
     }
     .quote-checklist-row input[type="checkbox"] {
       width: 16px;
@@ -1204,6 +1211,28 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
     .quote-checklist-row input[type="text"] {
       width: 100%;
       box-sizing: border-box;
+    }
+    .quote-move-btns {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .quote-move-btns button {
+      width: 26px;
+      height: 16px;
+      padding: 0;
+      border: 1px solid #e6e9ef;
+      border-radius: 4px;
+      background: #fff;
+      color: #676879;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .quote-move-btns button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
     .quote-amounts-block {
       margin: 10px 0 14px;
@@ -1695,10 +1724,10 @@ export class CrmDealPanelComponent implements OnDestroy {
     if (section === 'bonus') this.quoteBonus = [...this.quoteBonus, item];
   }
 
-  removeChecklistItem(section: 'includes' | 'requirements' | 'bonus', itemId: string) {
-    if (section === 'includes') this.quoteIncludes = this.quoteIncludes.filter(i => i.id !== itemId);
-    if (section === 'requirements') this.quoteRequirements = this.quoteRequirements.filter(i => i.id !== itemId);
-    if (section === 'bonus') this.quoteBonus = this.quoteBonus.filter(i => i.id !== itemId);
+  moveQuoteChecklist(section: 'includes' | 'requirements' | 'bonus', index: number, dir: -1 | 1) {
+    if (section === 'includes') this.quoteIncludes = moveChecklistItem(this.quoteIncludes, index, dir);
+    if (section === 'requirements') this.quoteRequirements = moveChecklistItem(this.quoteRequirements, index, dir);
+    if (section === 'bonus') this.quoteBonus = moveChecklistItem(this.quoteBonus, index, dir);
   }
 
   addQuoteAmountLine(preset?: { label: string; op: QuoteAmountOp }) {

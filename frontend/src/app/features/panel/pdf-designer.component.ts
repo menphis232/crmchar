@@ -17,6 +17,7 @@ import {
   checklistToPayload,
   nextChecklistId,
   resetChecklistSeq,
+  moveChecklistItem,
 } from '../../shared/quote-checklist.utils';
 import {
   QUOTE_AMOUNT_PRESETS,
@@ -265,10 +266,10 @@ export class PdfDesignerComponent implements OnInit {
     this.touchDraft();
   }
 
-  removeDraftChecklistItem(section: 'includes' | 'requirements' | 'bonus', itemId: string) {
-    if (section === 'includes') this.draftIncludes.update((list) => list.filter((i) => i.id !== itemId));
-    if (section === 'requirements') this.draftRequirements.update((list) => list.filter((i) => i.id !== itemId));
-    if (section === 'bonus') this.draftBonus.update((list) => list.filter((i) => i.id !== itemId));
+  moveDraftChecklist(section: 'includes' | 'requirements' | 'bonus', index: number, dir: -1 | 1) {
+    if (section === 'includes') this.draftIncludes.update((list) => moveChecklistItem(list, index, dir));
+    if (section === 'requirements') this.draftRequirements.update((list) => moveChecklistItem(list, index, dir));
+    if (section === 'bonus') this.draftBonus.update((list) => moveChecklistItem(list, index, dir));
     this.touchDraft();
   }
 
