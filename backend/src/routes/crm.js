@@ -3655,8 +3655,8 @@ router.post('/deals/:id/change-service', async (req, res) => {
     const paidAmount = Math.max(Number(invoice?.amount) || 0, Number(paidFin?.total) || 0);
 
     const oldTitle = deal.title || '';
-    const sets = ['title = ?', 'updated_at = NOW()'];
-    const params = [service.name];
+    const sets = ['title = ?', 'gestor_service_id = ?', 'updated_at = NOW()'];
+    const params = [service.name, service.id];
     if (updatePrice && newPrice > 0) {
       sets.push('estimated_value = ?');
       params.push(newPrice);

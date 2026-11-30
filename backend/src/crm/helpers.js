@@ -237,14 +237,24 @@ export async function createDealFromSolicitud(solicitud, gestorUserId, extra = {
   const initialStage = firstStageForGestor(userRow?.crm_stages);
   const title = solicitud.service_name || solicitud.serviceName || 'Trámite vehicular';
   const estimatedValue = extra.estimatedValue || 0;
+
+  const gestor = await get('SELECT id FROM gestores WHERE user_id = ?', [gestorUserId]);
+  let gestorServiceId = null;
+  if (gestor?.id && title) {
+    const svc = await get(
+      'SELECT id FROM gestor_services WHERE gestor_id = ? AND TRIM(name) = TRIM(?) LIMIT 1',
+      [gestor.id, title],
+    );
+    gestorServiceId = svc?.id || null;
+  }
   
   const crypto = await import('crypto');
   const trackingCode = crypto.randomBytes(4).toString('hex').toUpperCase();
 
   await run(
-    `INSERT INTO crm_deals (id, user_id, contact_id, deal_type, title, stage, ref_type, ref_id, tracking_code, stage_changed_at, estimated_value, client_message)
-     VALUES (?, ?, ?, 'tramite', ?, ?, 'solicitud', ?, ?, NOW(), ?, ?)`,
-    [dealId, gestorUserId, contact.id, title, initialStage, solicitud.id, trackingCode, estimatedValue, extra.clientMessage || null],
+    `INSERT INTO crm_deals (id, user_id, contact_id, deal_type, title, stage, ref_type, ref_id, tracking_code, stage_changed_at, estimated_value, client_message, gestor_service_id)
+     VALUES (?, ?, ?, 'tramite', ?, ?, 'solicitud', ?, ?, NOW(), ?, ?, ?)`,
+    [dealId, gestorUserId, contact.id, title, initialStage, solicitud.id, trackingCode, estimatedValue, extra.clientMessage || null, gestorServiceId],
   );
 
   console.log(`[SIMULACIÓN CORREO] Enviando email a ${contact.email} con el código de seguimiento: ${trackingCode}`);
@@ -527,15 +537,27 @@ export async function createManualTramiteDeal(gestorUserId, data) {
 
   let dealTitle = title?.trim() || serviceName?.trim() || '';
   let estValue = Number(estimatedValue) || 0;
+  let gestorServiceId = null;
 
   if (serviceName?.trim()) {
     const service = await get(
-      'SELECT name, price FROM gestor_services WHERE gestor_id = ? AND name = ? LIMIT 1',
+      'SELECT id, name, price FROM gestor_services WHERE gestor_id = ? AND name = ? LIMIT 1',
       [gestor.id, serviceName.trim()],
     );
     if (!service) throw new Error('Servicio no encontrado en tu catálogo');
+    gestorServiceId = service.id;
     if (!dealTitle) dealTitle = service.name;
     if (!estValue) estValue = Number(service.price || 0);
+  } else if (dealTitle) {
+    // Título libre: si coincide con un servicio del catálogo, conserva el link (foto/docs).
+    const byTitle = await get(
+      'SELECT id, name, price FROM gestor_services WHERE gestor_id = ? AND TRIM(name) = TRIM(?) LIMIT 1',
+      [gestor.id, dealTitle],
+    );
+    if (byTitle) {
+      gestorServiceId = byTitle.id;
+      if (!estValue) estValue = Number(byTitle.price || 0);
+    }
   }
 
   if (!dealTitle) dealTitle = 'Trámite manual';
@@ -608,9 +630,9 @@ export async function createManualTramiteDeal(gestorUserId, data) {
   const dealId = uuid();
   const trackingCode = crypto.randomBytes(4).toString('hex').toUpperCase();
   await run(
-    `INSERT INTO crm_deals (id, user_id, contact_id, vehicle_id, deal_type, title, stage, ref_type, ref_id, tracking_code, stage_changed_at, estimated_value, client_message)
-     VALUES (?, ?, ?, ?, 'tramite', ?, ?, 'solicitud', ?, ?, NOW(), ?, ?)`,
-    [dealId, gestorUserId, contact.id, resolvedVehicleId, dealTitle, stage, solicitudId, trackingCode, estValue, message?.trim() || null],
+    `INSERT INTO crm_deals (id, user_id, contact_id, vehicle_id, deal_type, title, stage, ref_type, ref_id, tracking_code, stage_changed_at, estimated_value, client_message, gestor_service_id)
+     VALUES (?, ?, ?, ?, 'tramite', ?, ?, 'solicitud', ?, ?, NOW(), ?, ?, ?)`,
+    [dealId, gestorUserId, contact.id, resolvedVehicleId, dealTitle, stage, solicitudId, trackingCode, estValue, message?.trim() || null, gestorServiceId],
   );
 
   try {

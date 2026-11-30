@@ -115,7 +115,10 @@ const DEALS_SELECT = `
   JOIN contacts c ON c.id = d.contact_id
   LEFT JOIN users u ON u.id = d.user_id
   LEFT JOIN gestores g ON g.user_id = COALESCE(u.parent_id, u.id)
-  LEFT JOIN gestor_services gs ON gs.id = (${SERVICE_MATCH_SQL})
+  LEFT JOIN gestor_services gs ON gs.id = COALESCE(
+    NULLIF(d.gestor_service_id, ''),
+    (${SERVICE_MATCH_SQL})
+  )
   LEFT JOIN deal_invoices di ON di.deal_id = d.id
 `;
 

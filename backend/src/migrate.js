@@ -1685,6 +1685,25 @@ async function migrate() {
       console.log('Migración v80 (persona moral / flotilla) aplicada.');
     }
 
+    const v81Path = path.join(__dirname, '..', 'sql', 'migration-v81-deal-gestor-service-id.sql');
+    if (fs.existsSync(v81Path)) {
+      const v81 = fs.readFileSync(v81Path, 'utf8');
+      const conn81 = await mysql.createConnection({
+        host: process.env.DB_HOST || 'db',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || 'root',
+        database: process.env.DB_NAME || 'tramites_vehiculares',
+        multipleStatements: true,
+      });
+      for (const stmt of v81.split(';').map(s => s.trim()).filter(Boolean)) {
+        try { await conn81.query(stmt); } catch (e) {
+          if (!['ER_DUP_FIELDNAME', 'ER_TABLE_EXISTS_ERROR', 'ER_DUP_KEYNAME', 'ER_DUP_ENTRY'].includes(e.code)) throw e;
+        }
+      }
+      await conn81.end();
+      console.log('Migración v81 (crm_deals.gestor_service_id) aplicada.');
+    }
+
     console.log('Todas las migraciones completadas.');
   process.exit(0);
 }
