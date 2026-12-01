@@ -700,8 +700,7 @@ router.get('/deals/:id', async (req, res) => {
 
     const contact = await get('SELECT * FROM contacts WHERE id = ?', [row.contact_id]);
     const contactVehiclesRaw = await query(
-      `SELECT id, contact_id, plate, make, model, year, state, engomado_color AS engomadoColor
-       FROM contact_vehicles WHERE contact_id = ? AND user_id = ? ORDER BY plate ASC`,
+      `SELECT * FROM contact_vehicles WHERE contact_id = ? AND user_id = ? ORDER BY plate ASC`,
       [row.contact_id, uid],
     );
     await syncVehicleDocumentsFromClientSiblings(uid, contactVehiclesRaw);
@@ -721,7 +720,7 @@ router.get('/deals/:id', async (req, res) => {
       }
     }
     const contactVehicles = contactVehiclesRaw.map((v) => ({
-      ...v,
+      ...vehicleRowWithVerification(v),
       documents: docsByVehicle[v.id] || [],
     }));
 

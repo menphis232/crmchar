@@ -556,15 +556,26 @@ export interface CrmDeal {
   vehicleState?: string | null;
   vehicleEngomado?: string | null;
   vehicleLabel?: string | null;
-  /** Lista de vehículos del contacto (GET deal) para el selector */
+  /** Lista de vehículos del contacto (GET deal) para el selector y ficha */
   contactVehicles?: Array<{
     id: string;
     plate: string;
     make?: string | null;
     model?: string | null;
     year?: number | null;
+    vehicleType?: 'auto' | 'moto' | null;
     state?: string | null;
     engomadoColor?: string | null;
+    circulationCardName?: string | null;
+    vehicleNotes?: string | null;
+    insuranceExpiry?: string | null;
+    insuranceExpired?: boolean;
+    tenenciaStatus?: string | null;
+    tenenciaYear?: number | null;
+    verificationHologram?: string | null;
+    nextVerificationDate?: string | null;
+    verificationStatus?: string | null;
+    verificationLabel?: string | null;
     documents?: CrmContactVehicleDocument[];
   }>;
   daysInStage?: number;

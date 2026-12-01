@@ -49,6 +49,66 @@
               @if (!(d.contactVehicles || []).length) {
                 <p class="deal-vehicle-hint">Agrega vehículos en la ficha del contacto para asociarlos aquí.</p>
               }
+              @if (assignedVehicle(); as v) {
+                <div class="deal-vehicle-card" aria-label="Datos del vehículo asignado">
+                  <p class="deal-vehicle-card-title">{{ formatAssignedVehicleTitle(v) }}</p>
+                  <div class="deal-vehicle-grid">
+                    <div class="deal-vehicle-field">
+                      <span>Placas</span>
+                      <strong>{{ v.plate || '—' }}</strong>
+                    </div>
+                    <div class="deal-vehicle-field">
+                      <span>Tipo</span>
+                      <strong>{{ vehicleTypeLabel(v.vehicleType) }}</strong>
+                    </div>
+                    <div class="deal-vehicle-field">
+                      <span>Marca / modelo / año</span>
+                      <strong>{{ vehicleMmyLabel(v) }}</strong>
+                    </div>
+                    <div class="deal-vehicle-field">
+                      <span>Estado</span>
+                      <strong>{{ v.state || '—' }}</strong>
+                    </div>
+                    <div class="deal-vehicle-field">
+                      <span>Engomado</span>
+                      <strong>{{ engomadoLabel(v.engomadoColor) || '—' }}</strong>
+                    </div>
+                    <div class="deal-vehicle-field">
+                      <span>Tenencia</span>
+                      <strong>{{ tenenciaLabel(v.tenenciaStatus) }}</strong>
+                    </div>
+                    <div class="deal-vehicle-field">
+                      <span>Póliza</span>
+                      <strong [style.color]="v.insuranceExpired ? '#d83a52' : null">
+                        {{ v.insuranceExpiry ? (v.insuranceExpiry | date:'dd/MM/yyyy') : '—' }}
+                        @if (v.insuranceExpired) { · vencida }
+                      </strong>
+                    </div>
+                    <div class="deal-vehicle-field">
+                      <span>Verificación</span>
+                      <strong>{{ v.verificationLabel || (v.verificationHologram ? ('Holograma ' + v.verificationHologram) : '—') }}</strong>
+                    </div>
+                    @if (v.circulationCardName) {
+                      <div class="deal-vehicle-field">
+                        <span>Tarjeta a nombre de</span>
+                        <strong>{{ v.circulationCardName }}</strong>
+                      </div>
+                    }
+                    @if (v.nextVerificationDate) {
+                      <div class="deal-vehicle-field">
+                        <span>Próx. verificación</span>
+                        <strong>{{ v.nextVerificationDate | date:'dd/MM/yyyy' }}</strong>
+                      </div>
+                    }
+                  </div>
+                  @if (v.vehicleNotes) {
+                    <p class="deal-vehicle-notes">{{ v.vehicleNotes }}</p>
+                  }
+                  @if ((v.documents || []).length) {
+                    <p class="deal-vehicle-docs">{{ (v.documents || []).length }} doc(s) en cartera del vehículo</p>
+                  }
+                </div>
+              }
             </div>
           }
           <div class="deal-quick-row">
@@ -178,6 +238,75 @@
             }
           </div>
         </div>
+
+        <!-- VEHÍCULO ASIGNADO -->
+        @if (!isConcesionaria() && d.dealType === 'tramite' && assignedVehicle(); as v) {
+          <div class="deal-section">
+            <h4>Vehículo asignado</h4>
+            <div class="deal-vehicle-card" style="max-width:none;margin-top:0;">
+              <p class="deal-vehicle-card-title">{{ formatAssignedVehicleTitle(v) }}</p>
+              <div class="deal-vehicle-grid">
+                <div class="deal-vehicle-field">
+                  <span>Placas</span>
+                  <strong>{{ v.plate || '—' }}</strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Tipo</span>
+                  <strong>{{ vehicleTypeLabel(v.vehicleType) }}</strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Marca / modelo / año</span>
+                  <strong>{{ vehicleMmyLabel(v) }}</strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Estado</span>
+                  <strong>{{ v.state || '—' }}</strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Engomado</span>
+                  <strong>{{ engomadoLabel(v.engomadoColor) || '—' }}</strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Tenencia</span>
+                  <strong>{{ tenenciaLabel(v.tenenciaStatus) }}</strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Póliza</span>
+                  <strong [style.color]="v.insuranceExpired ? '#d83a52' : null">
+                    {{ v.insuranceExpiry ? (v.insuranceExpiry | date:'dd/MM/yyyy') : '—' }}
+                    @if (v.insuranceExpired) { · vencida }
+                  </strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Holograma</span>
+                  <strong>{{ v.verificationHologram || '—' }}</strong>
+                </div>
+                <div class="deal-vehicle-field">
+                  <span>Verificación</span>
+                  <strong>{{ v.verificationLabel || '—' }}</strong>
+                </div>
+                @if (v.nextVerificationDate) {
+                  <div class="deal-vehicle-field">
+                    <span>Próx. verificación</span>
+                    <strong>{{ v.nextVerificationDate | date:'dd/MM/yyyy' }}</strong>
+                  </div>
+                }
+                @if (v.circulationCardName) {
+                  <div class="deal-vehicle-field">
+                    <span>Tarjeta a nombre de</span>
+                    <strong>{{ v.circulationCardName }}</strong>
+                  </div>
+                }
+              </div>
+              @if (v.vehicleNotes) {
+                <p class="deal-vehicle-notes">{{ v.vehicleNotes }}</p>
+              }
+              @if ((v.documents || []).length) {
+                <p class="deal-vehicle-docs">{{ (v.documents || []).length }} doc(s) en cartera · revisa en Documentos</p>
+              }
+            </div>
+          </div>
+        }
 
         <!-- ETAPA -->
         <div class="deal-section">

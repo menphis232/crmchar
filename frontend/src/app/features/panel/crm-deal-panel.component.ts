@@ -24,6 +24,8 @@ import {
 } from '@lucide/angular';
 import { CrmService, FinancesService, GestoresService, MpService, UploadService, CHAT_ATTACHMENT_ACCEPT } from '../../core/api.service';
 import { CrmDeal, CrmContactVehicleDocument, LOST_REASONS, MessageTemplate, CrmTeamMember, PeritoAssignOption, GestorService } from '../../models';
+import { engomadoLabel } from '../../shared/engomado-colors';
+import { formatVehicleLabel } from '../../shared/mexico-vehicle-catalog';
 import { SocketService } from '../../core/socket.service';
 import { environment } from '../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
@@ -233,6 +235,61 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
       margin: 6px 0 0;
       font-size: 12px;
       color: #676879;
+    }
+    .deal-vehicle-card {
+      margin-top: 10px;
+      padding: 12px 14px;
+      border: 1px solid #e6e9ef;
+      border-radius: 10px;
+      background: #f7f8fa;
+      max-width: 520px;
+    }
+    .deal-vehicle-card-title {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #323338;
+    }
+    .deal-vehicle-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 14px;
+    }
+    @media (max-width: 640px) {
+      .deal-vehicle-grid { grid-template-columns: 1fr; }
+      .deal-vehicle-card { max-width: none; }
+    }
+    .deal-vehicle-field {
+      min-width: 0;
+    }
+    .deal-vehicle-field span {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #676879;
+      margin-bottom: 2px;
+    }
+    .deal-vehicle-field strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #323338;
+      overflow-wrap: break-word;
+      word-break: normal;
+    }
+    .deal-vehicle-notes {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #676879;
+      line-height: 1.4;
+    }
+    .deal-vehicle-docs {
+      margin-top: 8px;
+      font-size: 12px;
+      color: #0073ea;
+      font-weight: 600;
     }
 
     .deal-tabs {
@@ -2507,14 +2564,50 @@ export class CrmDealPanelComponent implements OnDestroy {
     });
   }
 
+  readonly engomadoLabel = engomadoLabel;
+
   vehicleOptionLabel(v: {
     plate: string;
     make?: string | null;
     model?: string | null;
     year?: number | null;
+    vehicleType?: 'auto' | 'moto' | null;
+  }): string {
+    const mmy = formatVehicleLabel(v);
+    if (mmy) return `${v.plate} · ${mmy}`;
+    return v.vehicleType === 'moto' ? `Moto · ${v.plate}` : v.plate;
+  }
+
+  vehicleMmyLabel(v: {
+    make?: string | null;
+    model?: string | null;
+    year?: number | null;
   }): string {
     const mmy = [v.make, v.model, v.year].filter((x) => x != null && x !== '').join(' ');
-    return mmy ? `${v.plate} · ${mmy}` : v.plate;
+    return mmy || '—';
+  }
+
+  vehicleTypeLabel(type?: 'auto' | 'moto' | null): string {
+    if (type === 'moto') return 'Moto';
+    if (type === 'auto') return 'Auto';
+    return 'Auto';
+  }
+
+  tenenciaLabel(status?: string | null): string {
+    if (status === 'si') return 'Sí, pagada';
+    if (status === 'no') return 'No pagada';
+    if (status === 'pendiente') return 'Pendiente';
+    return status || '—';
+  }
+
+  formatAssignedVehicleTitle(v: {
+    plate: string;
+    make?: string | null;
+    model?: string | null;
+    year?: number | null;
+    vehicleType?: 'auto' | 'moto' | null;
+  }): string {
+    return this.vehicleOptionLabel(v);
   }
 
   changeVehicle(vehicleId: string) {
@@ -2645,12 +2738,18 @@ export class CrmDealPanelComponent implements OnDestroy {
     const v = (d.contactVehicles || []).find((x) => x.id === d.vehicleId);
     return v?.documents || [];
   });
+  assignedVehicle = computed(() => {
+    const d = this.deal();
+    if (!d?.vehicleId) return null;
+    return (d.contactVehicles || []).find((x) => x.id === d.vehicleId) || null;
+  });
   assignedVehicleLabel = computed(() => {
     const d = this.deal();
     if (!d?.vehicleId) return '';
+    const v = this.assignedVehicle();
+    if (v) return this.vehicleOptionLabel(v);
     if (d.vehicleLabel || d.vehiclePlate) return d.vehicleLabel || d.vehiclePlate || '';
-    const v = (d.contactVehicles || []).find((x) => x.id === d.vehicleId);
-    return v ? this.vehicleOptionLabel(v) : '';
+    return '';
   });
   deliveryDocuments = signal<any[]>([]);
   shippingDocuments = signal<any[]>([]);
