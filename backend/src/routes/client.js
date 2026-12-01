@@ -18,6 +18,7 @@ import { maybeAutoReplyClientChat } from '../services/chat-auto-reply.js';
 import {
   normalizeNextVerificationDate,
   normalizeVerificationHologram,
+  normalizeVehicleType,
   vehicleRowWithVerification,
 } from '../crm/verification-utils.js';
 import { ensureClientUser, ensureClientVehicleContacts, empresaPrincipalUserId, isEmpresaSubuser } from '../crm/helpers.js';
@@ -741,11 +742,12 @@ router.post('/vehicles', authRequired, requireRole('cliente'), async (req, res) 
     const {
       plate, make, model, year, state, engomadoColor, vehicleNotes,
       insuranceExpiry, tenenciaStatus, verificationHologram, nextVerificationDate,
-      circulationCardName,
+      circulationCardName, vehicleType,
     } = req.body;
     if (!make?.trim() || !model?.trim() || year == null || year === '') {
       return res.status(400).json({ error: 'Selecciona marca, submarca y año' });
     }
+    const vType = normalizeVehicleType(vehicleType);
     const insExpiry = insuranceExpiry && String(insuranceExpiry).trim() ? String(insuranceExpiry).slice(0, 10) : null;
     const tenencia = ['si', 'no', 'pendiente'].includes(tenenciaStatus) ? tenenciaStatus : null;
     const tenenciaYear = tenencia ? new Date().getFullYear() : null;
@@ -770,10 +772,10 @@ router.post('/vehicles', authRequired, requireRole('cliente'), async (req, res) 
       await run(`
         INSERT INTO contact_vehicles (
           id, contact_id, user_id, assigned_user_id, created_by_user_id,
-          plate, circulation_card_name, make, model, year, state, engomado_color, vehicle_notes,
+          plate, circulation_card_name, make, model, year, vehicle_type, state, engomado_color, vehicle_notes,
           insurance_expiry, tenencia_2026, tenencia_year, verification_hologram, next_verification_date
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `, [
         id, contact.id, contact.user_id,
         assignedUserId,
@@ -783,6 +785,7 @@ router.post('/vehicles', authRequired, requireRole('cliente'), async (req, res) 
         make.trim(),
         model.trim(),
         Number(year),
+        vType,
         state || null,
         engomadoColor || null,
         vehicleNotes || null,
@@ -813,10 +816,11 @@ router.patch('/vehicles/:id', authRequired, requireRole('cliente'), async (req, 
     const {
       plate, make, model, year, state, engomadoColor, vehicleNotes,
       insuranceExpiry, tenenciaStatus, verificationHologram, nextVerificationDate,
-      circulationCardName,
+      circulationCardName, vehicleType,
     } = req.body;
     const row = await get('SELECT plate FROM contact_vehicles WHERE id = ?', [req.params.id]);
     const plateKey = plate ? String(plate).trim().toUpperCase() : row?.plate;
+    const vType = vehicleType !== undefined ? normalizeVehicleType(vehicleType) : undefined;
 
     const insExpiry = insuranceExpiry !== undefined
       ? (insuranceExpiry && String(insuranceExpiry).trim() ? String(insuranceExpiry).slice(0, 10) : null)
@@ -843,6 +847,7 @@ router.patch('/vehicles/:id', authRequired, requireRole('cliente'), async (req, 
            cv.make = COALESCE(?, cv.make),
            cv.model = COALESCE(?, cv.model),
            cv.year = COALESCE(?, cv.year),
+           cv.vehicle_type = ${vType !== undefined ? '?' : 'cv.vehicle_type'},
            cv.state = COALESCE(?, cv.state),
            cv.engomado_color = COALESCE(?, cv.engomado_color),
            cv.vehicle_notes = COALESCE(?, cv.vehicle_notes),
@@ -859,6 +864,7 @@ router.patch('/vehicles/:id', authRequired, requireRole('cliente'), async (req, 
         make ?? null,
         model ?? null,
         year != null && year !== '' ? Number(year) : null,
+        ...(vType !== undefined ? [vType] : []),
         state ?? null,
         engomadoColor ?? null,
         vehicleNotes ?? null,

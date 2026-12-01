@@ -19,7 +19,7 @@ import { environment } from '../../../environments/environment';
 import { isShippedStage } from '../../shared/payment-stage.utils';
 import { TVM_LOGO_URL, TVM_MAIN_SITE_URL } from '../../shared/brand.constants';
 import { VehicleMmySelectComponent } from '../../shared/vehicle-mmy-select.component';
-import { formatVehicleLabel } from '../../shared/mexico-vehicle-catalog';
+import { formatVehicleLabel, VehicleKind } from '../../shared/mexico-vehicle-catalog';
 import { MEXICO_STATES } from '../../shared/mexico-states';
 import { ClientPromoBannerDto, CrmContactVehicle, CrmContactVehicleDocument, KnowledgePost } from '../../models';
 import {
@@ -316,6 +316,7 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
   expandedVehicleIds = signal<Record<string, true>>({});
   newPlate = '';
   newCirculationCardName = '';
+  newVehicleType: VehicleKind = 'auto';
   newMake = '';
   newModel = '';
   newYear: number | null = null;
@@ -965,6 +966,7 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
     this.http.post<CrmContactVehicle>(`${environment.apiUrl}/client/vehicles`, {
       plate: this.newPlate.trim() || '',
       circulationCardName: this.newCirculationCardName.trim() || undefined,
+      vehicleType: this.newVehicleType || 'auto',
       make: this.newMake,
       model: this.newModel,
       year: this.newYear,
@@ -1001,6 +1003,7 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
   private resetNewVehicleForm() {
     this.newPlate = '';
     this.newCirculationCardName = '';
+    this.newVehicleType = 'auto';
     this.newMake = '';
     this.newModel = '';
     this.newYear = null;

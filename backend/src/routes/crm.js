@@ -33,6 +33,7 @@ import {
   getVerificationInfo,
   normalizeNextVerificationDate,
   normalizeVerificationHologram,
+  normalizeVehicleType,
   vehicleRowWithVerification,
 } from '../crm/verification-utils.js';
 import { emitChatMessage, emitUserNotification } from '../utils/socket-events.js';
@@ -1899,20 +1900,21 @@ router.post('/contacts/:id/vehicles', async (req, res) => {
     const {
       plate, state, engomadoColor, vehicleNotes, make, model, year,
       insuranceExpiry, tenenciaStatus, verificationHologram, nextVerificationDate,
-      circulationCardName,
+      circulationCardName, vehicleType,
     } = req.body;
     const pipeline = pipelineForRole(req.user.role);
     const contact = await get('SELECT id FROM contacts WHERE id = ? AND user_id = ? AND pipeline = ?', [req.params.id, uid, pipeline]);
     if (!contact) return res.status(404).json({ error: 'Contacto no encontrado' });
 
     const tenenciaVal = ['si', 'no', 'pendiente'].includes(tenenciaStatus) ? tenenciaStatus : null;
+    const vType = normalizeVehicleType(vehicleType);
     const id = uuid();
     await run(`
       INSERT INTO contact_vehicles (
-        id, contact_id, user_id, plate, circulation_card_name, make, model, year, state, engomado_color, vehicle_notes,
+        id, contact_id, user_id, plate, circulation_card_name, make, model, year, vehicle_type, state, engomado_color, vehicle_notes,
         insurance_expiry, tenencia_2026, tenencia_year, verification_hologram, next_verification_date
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [
       id, req.params.id, uid,
       String(plate || '').trim().toUpperCase(),
@@ -1920,6 +1922,7 @@ router.post('/contacts/:id/vehicles', async (req, res) => {
       make?.trim() || null,
       model?.trim() || null,
       year != null && year !== '' ? Number(year) : null,
+      vType,
       state || null,
       engomadoColor || null,
       vehicleNotes || null,
@@ -1944,7 +1947,7 @@ router.patch('/contact-vehicles/:id', async (req, res) => {
     const {
       plate, state, engomadoColor, vehicleNotes, make, model, year,
       insuranceExpiry, tenenciaStatus, verificationHologram, nextVerificationDate,
-      circulationCardName,
+      circulationCardName, vehicleType,
     } = req.body;
     const insExpiry = insuranceExpiry !== undefined
       ? (insuranceExpiry && String(insuranceExpiry).trim() ? String(insuranceExpiry).slice(0, 10) : null)
@@ -1962,12 +1965,14 @@ router.patch('/contact-vehicles/:id', async (req, res) => {
     const circName = circulationCardName !== undefined
       ? (circulationCardName && String(circulationCardName).trim() ? String(circulationCardName).trim() : null)
       : undefined;
+    const vType = vehicleType !== undefined ? normalizeVehicleType(vehicleType) : undefined;
     const result = await run(`
       UPDATE contact_vehicles SET
         plate = COALESCE(?, plate),
         make = COALESCE(?, make),
         model = COALESCE(?, model),
         year = COALESCE(?, year),
+        vehicle_type = ${vType !== undefined ? '?' : 'vehicle_type'},
         state = COALESCE(?, state),
         engomado_color = COALESCE(?, engomado_color),
         vehicle_notes = COALESCE(?, vehicle_notes),
@@ -1984,6 +1989,7 @@ router.patch('/contact-vehicles/:id', async (req, res) => {
       make ?? null,
       model ?? null,
       year != null && year !== '' ? Number(year) : null,
+      ...(vType !== undefined ? [vType] : []),
       state ?? null,
       engomadoColor ?? null,
       vehicleNotes ?? null,

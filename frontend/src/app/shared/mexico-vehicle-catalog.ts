@@ -1,14 +1,26 @@
-import catalogData from './data/mexico-vehicles.json';
+import carsData from './data/mexico-vehicles.json';
+import motorcyclesData from './data/mexico-motorcycles.json';
 
-const CATALOG = catalogData as Record<string, string[]>;
+export type VehicleKind = 'auto' | 'moto';
 
-export function getVehicleMakes(): string[] {
-  return Object.keys(CATALOG).sort((a, b) => a.localeCompare(b, 'es'));
+const CARS = carsData as Record<string, string[]>;
+const MOTOS = motorcyclesData as Record<string, string[]>;
+
+function catalogFor(kind: VehicleKind = 'auto'): Record<string, string[]> {
+  return kind === 'moto' ? MOTOS : CARS;
 }
 
-export function getVehicleModels(make: string): string[] {
+export function normalizeVehicleKind(value: unknown): VehicleKind {
+  return String(value || '').toLowerCase() === 'moto' ? 'moto' : 'auto';
+}
+
+export function getVehicleMakes(kind: VehicleKind = 'auto'): string[] {
+  return Object.keys(catalogFor(kind)).sort((a, b) => a.localeCompare(b, 'es'));
+}
+
+export function getVehicleModels(make: string, kind: VehicleKind = 'auto'): string[] {
   if (!make) return [];
-  const models = CATALOG[make] || [];
+  const models = catalogFor(kind)[make] || [];
   return [...models].sort((a, b) => a.localeCompare(b, 'es'));
 }
 
@@ -19,7 +31,14 @@ export function getVehicleYears(minYear = 1990): number[] {
   return years;
 }
 
-export function formatVehicleLabel(v: { make?: string; model?: string; year?: number | null }): string {
+export function formatVehicleLabel(v: {
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  vehicleType?: string | null;
+}): string {
   const parts = [v.make, v.model, v.year].filter(Boolean);
-  return parts.join(' ') || '';
+  const label = parts.join(' ') || '';
+  if (!label) return '';
+  return normalizeVehicleKind(v.vehicleType) === 'moto' ? `Moto · ${label}` : label;
 }

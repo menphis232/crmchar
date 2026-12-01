@@ -13,7 +13,7 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
 import { ENGOMADO_COLORS, engomadoLabel } from '../../shared/engomado-colors';
 import { environment } from '../../../environments/environment';
 import { VehicleMmySelectComponent } from '../../shared/vehicle-mmy-select.component';
-import { formatVehicleLabel } from '../../shared/mexico-vehicle-catalog';
+import { formatVehicleLabel, VehicleKind } from '../../shared/mexico-vehicle-catalog';
 
 @Component({
   selector: 'app-crm-contact-panel',
@@ -591,6 +591,7 @@ export class CrmContactPanelComponent {
 
   newPlate = '';
   newCirculationCardName = '';
+  newVehicleType: VehicleKind = 'auto';
   newMake = '';
   newModel = '';
   newYear: number | null = null;
@@ -813,6 +814,7 @@ export class CrmContactPanelComponent {
   private resetNewVehicleForm() {
     this.newPlate = '';
     this.newCirculationCardName = '';
+    this.newVehicleType = 'auto';
     this.newMake = '';
     this.newModel = '';
     this.newYear = null;
@@ -836,6 +838,7 @@ export class CrmContactPanelComponent {
     this.crmService.addContactVehicle(id, {
       plate: this.newPlate.trim() || '',
       circulationCardName: this.newCirculationCardName.trim() || undefined,
+      vehicleType: this.newVehicleType || 'auto',
       make: this.newMake,
       model: this.newModel,
       year: this.newYear,

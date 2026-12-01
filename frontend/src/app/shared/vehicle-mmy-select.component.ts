@@ -1,43 +1,107 @@
 import { Component, model, computed, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { getVehicleMakes, getVehicleModels, getVehicleYears } from './mexico-vehicle-catalog';
+import {
+  VehicleKind,
+  getVehicleMakes,
+  getVehicleModels,
+  getVehicleYears,
+  normalizeVehicleKind,
+} from './mexico-vehicle-catalog';
 
 @Component({
   selector: 'app-vehicle-mmy-select',
   standalone: true,
   imports: [FormsModule],
   template: `
-    <div class="mmy-grid">
-      <div>
-        <label>Marca</label>
-        <select [ngModel]="make()" (ngModelChange)="onMakeChange($event)">
-          <option value="">— Selecciona marca —</option>
-          @for (m of makes; track m) {
-            <option [value]="m">{{ m }}</option>
-          }
-        </select>
+    <div class="mmy-wrap">
+      <div class="mmy-kind">
+        <label>Tipo de vehículo</label>
+        <div class="mmy-kind-toggle" role="group" aria-label="Tipo de vehículo">
+          <button
+            type="button"
+            class="mmy-kind-btn"
+            [class.active]="kind() === 'auto'"
+            (click)="onKindChange('auto')"
+          >Auto</button>
+          <button
+            type="button"
+            class="mmy-kind-btn"
+            [class.active]="kind() === 'moto'"
+            (click)="onKindChange('moto')"
+          >Moto</button>
+        </div>
       </div>
-      <div>
-        <label>Submarca</label>
-        <select [ngModel]="submodel()" (ngModelChange)="onModelChange($event)" [disabled]="!make()">
-          <option value="">— Selecciona submarca —</option>
-          @for (sm of models(); track sm) {
-            <option [value]="sm">{{ sm }}</option>
-          }
-        </select>
-      </div>
-      <div>
-        <label>Año</label>
-        <select [ngModel]="year()" (ngModelChange)="year.set($event ? +$event : null)" [disabled]="!submodel()">
-          <option [ngValue]="null">— Selecciona año —</option>
-          @for (y of years; track y) {
-            <option [ngValue]="y">{{ y }}</option>
-          }
-        </select>
+      <div class="mmy-grid">
+        <div>
+          <label>Marca</label>
+          <select [ngModel]="make()" (ngModelChange)="onMakeChange($event)">
+            <option value="">— Selecciona marca —</option>
+            @for (m of makes(); track m) {
+              <option [value]="m">{{ m }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label>Submarca / modelo</label>
+          <select [ngModel]="submodel()" (ngModelChange)="onModelChange($event)" [disabled]="!make()">
+            <option value="">— Selecciona modelo —</option>
+            @for (sm of models(); track sm) {
+              <option [value]="sm">{{ sm }}</option>
+            }
+          </select>
+        </div>
+        <div>
+          <label>Año</label>
+          <select [ngModel]="year()" (ngModelChange)="year.set($event ? +$event : null)" [disabled]="!submodel()">
+            <option [ngValue]="null">— Selecciona año —</option>
+            @for (y of years; track y) {
+              <option [ngValue]="y">{{ y }}</option>
+            }
+          </select>
+        </div>
       </div>
     </div>
   `,
   styles: [`
+    .mmy-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mmy-kind label,
+    .mmy-grid label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+      color: rgba(255,255,255,0.45);
+    }
+    .mmy-kind-toggle {
+      display: inline-flex;
+      gap: 0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .mmy-kind-btn {
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.65);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 18px;
+      cursor: pointer;
+      min-width: 88px;
+    }
+    .mmy-kind-btn.active {
+      background: rgba(200, 169, 74, 0.22);
+      color: #fff;
+    }
+    .mmy-kind-btn:hover:not(.active) {
+      background: rgba(255, 255, 255, 0.06);
+    }
     .mmy-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -45,14 +109,6 @@ import { getVehicleMakes, getVehicleModels, getVehicleYears } from './mexico-veh
     }
     @media (max-width: 720px) {
       .mmy-grid { grid-template-columns: 1fr; }
-    }
-    label {
-      display: block;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      margin-bottom: 4px;
-      color: rgba(255,255,255,0.45);
     }
     select {
       width: 100%;
@@ -89,30 +145,53 @@ import { getVehicleMakes, getVehicleModels, getVehicleYears } from './mexico-veh
       background-color: #1a1a1a;
       color: #fff;
     }
-    :host-context(.client-vehicle-form) label {
+    :host-context(.client-vehicle-form) label,
+    :host-context(.client-vehicle-form) .mmy-kind label {
       color: rgba(255,255,255,0.55);
+    }
+    :host-context(.deal-panel),
+    :host-context(.mon-board),
+    :host-context(.crm-contact-panel) {
+      /* light panel contexts keep inherited select styles from parent */
     }
   `],
 })
 export class VehicleMmySelectComponent {
+  kind = model<VehicleKind>('auto');
   make = model<string>('');
   submodel = model<string>('');
   year = model<number | null>(null);
 
-  readonly makes = getVehicleMakes();
   readonly years = getVehicleYears();
 
-  models = computed(() => getVehicleModels(this.make()));
+  makes = computed(() => getVehicleMakes(this.kind()));
+  models = computed(() => getVehicleModels(this.make(), this.kind()));
 
   constructor() {
     effect(() => {
+      const k = this.kind();
       const mk = this.make();
       const sm = this.submodel();
-      if (sm && mk && !getVehicleModels(mk).includes(sm)) {
+      if (mk && !getVehicleMakes(k).includes(mk)) {
+        this.make.set('');
+        this.submodel.set('');
+        this.year.set(null);
+        return;
+      }
+      if (sm && mk && !getVehicleModels(mk, k).includes(sm)) {
         this.submodel.set('');
         this.year.set(null);
       }
     });
+  }
+
+  onKindChange(value: VehicleKind) {
+    const next = normalizeVehicleKind(value);
+    if (this.kind() === next) return;
+    this.kind.set(next);
+    this.make.set('');
+    this.submodel.set('');
+    this.year.set(null);
   }
 
   onMakeChange(value: string) {

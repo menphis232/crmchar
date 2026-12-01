@@ -93,6 +93,10 @@ export function isInsuranceExpired(expiry, now = new Date()) {
   return d < `${y}-${m}-${day}`;
 }
 
+export function normalizeVehicleType(value) {
+  return String(value || '').toLowerCase() === 'moto' ? 'moto' : 'auto';
+}
+
 export function vehicleRowWithVerification(row) {
   const verification = getVerificationInfo(row.plate);
   const insuranceExpiry = formatDateOnly(row.insurance_expiry);
@@ -104,6 +108,7 @@ export function vehicleRowWithVerification(row) {
     make: row.make,
     model: row.model,
     year: row.year != null ? Number(row.year) : null,
+    vehicleType: normalizeVehicleType(row.vehicle_type),
     state: row.state,
     engomadoColor: row.engomado_color,
     vehicleNotes: row.vehicle_notes,

@@ -899,6 +899,8 @@
                 <div class="client-vehicle-form">
                   <app-vehicle-mmy-select
                     class="client-vehicle-form-mmy"
+                    [kind]="v.vehicleType || 'auto'"
+                    (kindChange)="updateClientVehicle(v, 'vehicleType', $event)"
                     [make]="v.make || ''"
                     (makeChange)="updateClientVehicle(v, 'make', $event)"
                     [submodel]="v.model || ''"
@@ -1156,6 +1158,7 @@
               <div class="client-vehicle-form">
               <app-vehicle-mmy-select
                 class="client-vehicle-form-mmy"
+                [(kind)]="newVehicleType"
                 [(make)]="newMake"
                 [(submodel)]="newModel"
                 [(year)]="newYear"

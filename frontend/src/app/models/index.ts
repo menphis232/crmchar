@@ -493,6 +493,7 @@ export interface CrmContactVehicle {
   make?: string;
   model?: string;
   year?: number | null;
+  vehicleType?: 'auto' | 'moto';
   state?: string;
   engomadoColor?: string;
   vehicleNotes?: string;
