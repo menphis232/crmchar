@@ -21,7 +21,15 @@ import {
   normalizeVehicleType,
   vehicleRowWithVerification,
 } from '../crm/verification-utils.js';
-import { ensureClientUser, ensureClientVehicleContacts, empresaPrincipalUserId, isEmpresaSubuser } from '../crm/helpers.js';
+import {
+  DEAL_VEHICLE_JOIN,
+  DEAL_VEHICLE_SELECT,
+  ensureClientUser,
+  ensureClientVehicleContacts,
+  empresaPrincipalUserId,
+  isEmpresaSubuser,
+  vehicleLabelFromRow,
+} from '../crm/helpers.js';
 import { clientContactPredicate, clientVehiclePredicate } from '../crm/client-match.js';
 import { normalizeMxPhone } from '../utils/phone.js';
 import {
@@ -108,10 +116,12 @@ const SERVICE_MATCH_SQL = `
 const DEALS_SELECT = `
   SELECT d.id, d.title, d.stage, d.estimated_value as price, d.created_at, d.updated_at,
          COALESCE(g.name, u.name) as gestor_name, d.deal_type, d.tracking_code,
-         d.payment_status, gs.required_documents, gs.image_url as service_image_url,
+         d.payment_status, d.vehicle_id,
+         gs.required_documents, gs.image_url as service_image_url,
          u.role as owner_role, u.crm_stages,
          di.id as invoice_id, di.invoice_number, di.pdf_url as invoice_pdf_url,
-         di.amount as invoice_amount, di.created_at as invoice_date
+         di.amount as invoice_amount, di.created_at as invoice_date,
+         ${DEAL_VEHICLE_SELECT}
   FROM crm_deals d
   JOIN contacts c ON c.id = d.contact_id
   LEFT JOIN users u ON u.id = d.user_id
@@ -121,6 +131,7 @@ const DEALS_SELECT = `
     (${SERVICE_MATCH_SQL})
   )
   LEFT JOIN deal_invoices di ON di.deal_id = d.id
+  ${DEAL_VEHICLE_JOIN}
 `;
 
 function mapDealRow(d) {
@@ -133,8 +144,17 @@ function mapDealRow(d) {
   }
   d.pipeline_stages = pipelineStagesForUser(d.owner_role || 'gestor', d.crm_stages);
   d.is_closed = isDealClosed(d);
+  d.vehicle_id = d.vehicle_id || null;
+  d.vehicle_plate = d.vehicle_plate || null;
+  d.vehicle_make = d.vehicle_make || null;
+  d.vehicle_model = d.vehicle_model || null;
+  d.vehicle_year = d.vehicle_year != null ? Number(d.vehicle_year) : null;
+  d.vehicle_type = d.vehicle_type || null;
+  d.vehicle_label = vehicleLabelFromRow(d);
   delete d.crm_stages;
   delete d.owner_role;
+  delete d.vehicle_state;
+  delete d.vehicle_engomado;
   return d;
 }
 
@@ -186,7 +206,11 @@ router.get('/deals', authRequired, requireRole('cliente'), async (req, res) => {
         (d.title || '').toLowerCase().includes(search)
         || (d.gestor_name || '').toLowerCase().includes(search)
         || (d.tracking_code || '').toLowerCase().includes(search)
-        || (d.stage || '').toLowerCase().includes(search),
+        || (d.stage || '').toLowerCase().includes(search)
+        || (d.vehicle_label || '').toLowerCase().includes(search)
+        || (d.vehicle_plate || '').toLowerCase().includes(search)
+        || (d.vehicle_make || '').toLowerCase().includes(search)
+        || (d.vehicle_model || '').toLowerCase().includes(search),
       );
     }
 

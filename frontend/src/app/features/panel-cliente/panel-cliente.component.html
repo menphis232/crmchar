@@ -296,6 +296,9 @@
                           <strong class="deal-simple-title">{{ deal.title }}</strong>
                           <span class="deal-simple-price">{{ deal.price | currency:'MXN':'symbol-narrow':'1.0-0' }}</span>
                         </div>
+                        @if (dealVehicleLabel(deal); as vLabel) {
+                          <p class="deal-vehicle-line">{{ vLabel }}</p>
+                        }
                         <p class="deal-simple-meta">{{ deal.gestor_name || 'Agencia' }} · {{ deal.created_at | date:'dd MMM yyyy' }}</p>
                         <div class="deal-simple-progress">
                           <div class="deal-simple-progress-fill" [style.width.%]="stageProgress(deal)"></div>
@@ -403,7 +406,7 @@
 
           <div class="client-search-bar">
             <svg lucideSearch [size]="16" aria-hidden="true"></svg>
-            <input type="text" class="client-search-input" [(ngModel)]="tramitesSearch" placeholder="Buscar por trámite, consultoría o código..."
+            <input type="text" class="client-search-input" [(ngModel)]="tramitesSearch" placeholder="Buscar por trámite, placa, consultoría o código..."
                    (keyup.enter)="searchTramites()">
             <button type="button" class="btn-ghost small" (click)="searchTramites()">Buscar</button>
           </div>
@@ -434,6 +437,9 @@
                     </div>
                   </div>
                   <strong class="client-deal-title">{{ deal.title }}</strong>
+                  @if (dealVehicleLabel(deal); as vLabel) {
+                    <p class="deal-vehicle-line">{{ vLabel }}</p>
+                  }
                   <p class="client-deal-meta">
                     <svg lucideMapPin [size]="12" aria-hidden="true"></svg>
                     {{ deal.gestor_name || 'Agencia' }}
@@ -481,7 +487,7 @@
 
         <div class="client-search-bar">
           <svg lucideSearch [size]="16" aria-hidden="true"></svg>
-          <input type="text" class="client-search-input" [(ngModel)]="historialSearch" placeholder="Buscar por trámite, consultoría o código..."
+          <input type="text" class="client-search-input" [(ngModel)]="historialSearch" placeholder="Buscar por trámite, placa, consultoría o código..."
                  (keyup.enter)="searchHistorial()">
           <button type="button" class="btn-ghost small" (click)="searchHistorial()">Buscar</button>
         </div>
@@ -503,6 +509,9 @@
                 }
                 <div class="client-history-main">
                   <strong>{{ deal.title }}</strong>
+                  @if (dealVehicleLabel(deal); as vLabel) {
+                    <span class="deal-vehicle-line deal-vehicle-line--inline">{{ vLabel }}</span>
+                  }
                   <span>{{ deal.gestor_name || 'Agencia' }}</span>
                   @if (deal.tracking_code) {
                     <code class="client-code">{{ deal.tracking_code }}</code>
@@ -1460,6 +1469,9 @@
           <div class="client-detail-copy">
             <p class="client-detail-eyebrow">Seguimiento de trámite</p>
             <h2 class="client-detail-title">{{ selectedDeal().title }}</h2>
+            @if (dealVehicleLabel(selectedDeal()); as vLabel) {
+              <p class="deal-vehicle-line deal-vehicle-line--detail">Vehículo: {{ vLabel }}</p>
+            }
             <div class="client-detail-meta">
               <span>Consultoría: <strong>{{ selectedDeal().gestor_name }}</strong></span>
               <span class="client-detail-dot">·</span>

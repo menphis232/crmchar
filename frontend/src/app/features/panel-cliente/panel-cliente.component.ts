@@ -1608,6 +1608,22 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
     return String(deal?.service_image_url || deal?.serviceImageUrl || '').trim();
   }
 
+  /** Placa + MMY del vehículo asignado al trámite (para distinguir trámites iguales). */
+  dealVehicleLabel(deal: any): string {
+    const ready = String(deal?.vehicle_label || deal?.vehicleLabel || '').trim();
+    if (ready) return ready;
+    const plate = String(deal?.vehicle_plate || deal?.vehiclePlate || '').trim();
+    const mmy = [deal?.vehicle_make || deal?.vehicleMake, deal?.vehicle_model || deal?.vehicleModel, deal?.vehicle_year || deal?.vehicleYear]
+      .filter((x) => x != null && String(x).trim() !== '')
+      .join(' ');
+    const isMoto = String(deal?.vehicle_type || deal?.vehicleType || '').toLowerCase() === 'moto';
+    const prefix = isMoto ? 'Moto · ' : '';
+    if (plate && mmy) return `${prefix}${plate} · ${mmy}`;
+    if (plate) return `${prefix}${plate}`;
+    if (mmy) return `${prefix}${mmy}`.trim();
+    return '';
+  }
+
   isPaid(deal: any): boolean {
     return deal?.payment_status === 'paid';
   }

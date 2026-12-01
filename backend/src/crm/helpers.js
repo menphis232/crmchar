@@ -753,6 +753,7 @@ export const DEAL_VEHICLE_SELECT = `
   cv.make AS vehicle_make,
   cv.model AS vehicle_model,
   cv.year AS vehicle_year,
+  cv.vehicle_type AS vehicle_type,
   cv.state AS vehicle_state,
   cv.engomado_color AS vehicle_engomado
 `;
@@ -761,12 +762,15 @@ export const DEAL_VEHICLE_JOIN = `
   LEFT JOIN contact_vehicles cv ON cv.id = d.vehicle_id
 `;
 
-function vehicleLabelFromRow(row) {
+export function vehicleLabelFromRow(row) {
   const plate = row.vehicle_plate || null;
   const parts = [row.vehicle_make, row.vehicle_model, row.vehicle_year].filter((x) => x != null && x !== '');
   const mmy = parts.join(' ');
-  if (plate && mmy) return `${plate} · ${mmy}`;
-  return plate || mmy || null;
+  const typePrefix = String(row.vehicle_type || row.vehicleType || '').toLowerCase() === 'moto' ? 'Moto · ' : '';
+  if (plate && mmy) return `${typePrefix}${plate} · ${mmy}`;
+  if (plate) return `${typePrefix}${plate}`;
+  if (mmy) return `${typePrefix}${mmy}`.trim() || null;
+  return null;
 }
 
 export function dealRow(row) {

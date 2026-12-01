@@ -649,6 +649,25 @@
   color: var(--mon-muted);
 }
 
+.deal-vehicle-line {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #0073ea;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.deal-vehicle-line--inline {
+  display: block;
+  margin: 2px 0 0;
+}
+
+.deal-vehicle-line--detail {
+  margin: 4px 0 8px;
+  font-size: 13px;
+}
+
 .deal-simple-progress {
   height: 4px;
   background: #e6e9ef;
@@ -743,8 +762,12 @@
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
   color: var(--mon-text);
+}
+
+.client-deal-card .deal-vehicle-line {
+  margin-bottom: 8px;
 }
 
 .client-deal-meta {
