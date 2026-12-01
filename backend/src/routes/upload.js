@@ -16,6 +16,8 @@ if (!fs.existsSync(uploadDir)) {
 
 const DOC_MIMES = new Set([
   'application/pdf',
+  'application/x-pdf',
+  'application/acrobat',
   'image/jpeg',
   'image/png',
   'image/webp',
@@ -59,9 +61,13 @@ const docStorage = multer.diskStorage({
   },
 });
 
+/** PDFs escaneados (facturas/tarjetas) suelen pasar de 15 MB; nginx admite hasta 50m. */
+const DOC_MAX_BYTES = 40 * 1024 * 1024;
+const VIDEO_MAX_BYTES = 80 * 1024 * 1024;
+
 const uploadDocument = multer({
   storage: docStorage,
-  limits: { fileSize: 15 * 1024 * 1024 },
+  limits: { fileSize: DOC_MAX_BYTES },
   fileFilter: (_req, file, cb) => {
     if (DOC_MIMES.has(file.mimetype) || file.mimetype === 'application/octet-stream') {
       cb(null, true);
@@ -75,7 +81,7 @@ const VIDEO_MIMES = new Set(['video/mp4', 'video/webm', 'video/quicktime', 'vide
 
 const uploadVideo = multer({
   storage: docStorage,
-  limits: { fileSize: 80 * 1024 * 1024 },
+  limits: { fileSize: VIDEO_MAX_BYTES },
   fileFilter: (_req, file, cb) => {
     if (VIDEO_MIMES.has(file.mimetype) || file.mimetype === 'application/octet-stream') {
       cb(null, true);
@@ -84,6 +90,21 @@ const uploadVideo = multer({
     }
   },
 });
+
+function handleMulterUpload(uploader, sizeMsg) {
+  return (req, res, next) => {
+    uploader(req, res, (err) => {
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(413).json({ error: sizeMsg });
+        }
+        return res.status(400).json({ error: err.message || 'Error al subir archivo' });
+      }
+      if (err) return res.status(400).json({ error: err.message || 'Error al subir archivo' });
+      next();
+    });
+  };
+}
 
 const router = Router();
 
@@ -122,30 +143,46 @@ router.post('/', authRequired, handleUpload, async (req, res) => {
   }
 });
 
-router.post('/document', authRequired, uploadDocument.single('file'), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No se envió ningún archivo' });
+router.post(
+  '/document',
+  authRequired,
+  handleMulterUpload(
+    uploadDocument.single('file'),
+    'El documento es muy pesado (máx. 40 MB). Comprime el PDF o súbelo en partes.',
+  ),
+  async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No se envió ningún archivo' });
+      }
+      const url = buildPublicUploadUrl(req, req.file.filename);
+      res.json({ url, fileName: req.file.originalname });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: err.message || 'Error al subir documento' });
     }
-    const url = buildPublicUploadUrl(req, req.file.filename);
-    res.json({ url, fileName: req.file.originalname });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message || 'Error al subir documento' });
-  }
-});
+  },
+);
 
-router.post('/video', authRequired, uploadVideo.single('file'), async (req, res) => {
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No se envió ningún video' });
+router.post(
+  '/video',
+  authRequired,
+  handleMulterUpload(
+    uploadVideo.single('file'),
+    'El video es muy pesado (máx. 80 MB).',
+  ),
+  async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: 'No se envió ningún video' });
+      }
+      const url = buildPublicUploadUrl(req, req.file.filename);
+      res.json({ url, fileName: req.file.originalname });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ error: err.message || 'Error al subir video' });
     }
-    const url = buildPublicUploadUrl(req, req.file.filename);
-    res.json({ url, fileName: req.file.originalname });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: err.message || 'Error al subir video' });
-  }
-});
+  },
+);
 
 export default router;

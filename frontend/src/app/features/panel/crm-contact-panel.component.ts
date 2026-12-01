@@ -1079,7 +1079,7 @@ export class CrmContactPanelComponent {
         input.value = '';
         const msg =
           e?.status === 413
-            ? 'El archivo es muy pesado (máx. ~15 MB).'
+            ? (e?.error?.error || 'El archivo es muy pesado (máx. 40 MB). Comprime el PDF e inténtalo de nuevo.')
             : e?.error?.error || 'Error al subir el archivo';
         this.toast.error(msg);
       },

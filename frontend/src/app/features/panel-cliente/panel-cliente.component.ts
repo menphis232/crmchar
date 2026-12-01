@@ -1107,7 +1107,11 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
       error: (e) => {
         this.uploadingVehicleDocId.set(null);
         input.value = '';
-        this.toast.error(e.error?.error || 'Error al subir archivo', 'Error');
+        const msg =
+          e?.status === 413
+            ? (e?.error?.error || 'El archivo es muy pesado (máx. 40 MB). Comprime el PDF e inténtalo de nuevo.')
+            : e?.error?.error || 'Error al subir archivo';
+        this.toast.error(msg, 'Error');
       },
     });
   }
@@ -1390,7 +1394,11 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         this.uploadingWallet.set(false);
-        this.toast.error(e.error?.error || 'Error al subir archivo', 'Error');
+        const msg =
+          e?.status === 413
+            ? (e?.error?.error || 'El archivo es muy pesado (máx. 40 MB). Comprime el PDF e inténtalo de nuevo.')
+            : e?.error?.error || 'Error al subir archivo';
+        this.toast.error(msg, 'Error');
         input.value = '';
       },
     });

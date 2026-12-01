@@ -2988,7 +2988,11 @@ export class CrmDealPanelComponent implements OnDestroy {
         });
       },
       error: (e) => {
-        this.toast.error(e.error?.error || 'Error al subir el documento');
+        const msg =
+          e?.status === 413
+            ? (e?.error?.error || 'El archivo es muy pesado (máx. 40 MB). Comprime el PDF e inténtalo de nuevo.')
+            : e?.error?.error || 'Error al subir el documento';
+        this.toast.error(msg);
         this.isUploading.set(false);
         input.value = '';
       },
