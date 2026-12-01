@@ -240,6 +240,8 @@ export class PanelGestorComponent implements OnInit, OnDestroy {
   deals = signal<CrmDeal[]>([]);
   templates = signal<MessageTemplate[]>([]);
   selectedDealId = signal<string | null>(null);
+  /** Al cerrar trámite/contacto, volver a la pantalla de origen (no al dashboard/pipeline). */
+  private overlayReturn: { type: 'deal' | 'contact'; id: string } | null = null;
   promptDeliveryUploadDealId = signal<string | null>(null);
   promptShippingUploadDealId = signal<string | null>(null);
   selectedContactId = signal<string | null>(null);
@@ -480,6 +482,7 @@ export class PanelGestorComponent implements OnInit, OnDestroy {
   setTab(t: GestorTab) {
     this.tab.set(t);
     // El panel del trámite/contacto es overlay: al salir de esa vista hay que cerrarlo.
+    this.overlayReturn = null;
     this.selectedDealId.set(null);
     this.selectedContactId.set(null);
     if (t === 'dashboard') {
@@ -565,6 +568,7 @@ export class PanelGestorComponent implements OnInit, OnDestroy {
   }
 
   openClientContact(contactId: string) {
+    this.overlayReturn = null;
     this.selectedDealId.set(null);
     this.selectedContactId.set(contactId);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1004,11 +1008,47 @@ export class PanelGestorComponent implements OnInit, OnDestroy {
   }
 
   openDeal(id: string) {
-    this.selectedDealId.set(id);
+    const fromContact = this.selectedContactId();
+    if (fromContact) {
+      this.overlayReturn = { type: 'contact', id: fromContact };
+    } else if (!this.selectedDealId()) {
+      this.overlayReturn = null;
+    }
     this.selectedContactId.set(null);
-    if (this.tab() !== 'pipeline') this.tab.set('pipeline');
+    this.selectedDealId.set(id);
+    // No forzar tab a pipeline: el detalle se superpone y al Volver se queda en Peritos/Finanzas/etc.
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  openContactFromDeal(contactId: string) {
+    const fromDeal = this.selectedDealId();
+    if (fromDeal) {
+      this.overlayReturn = { type: 'deal', id: fromDeal };
+    }
+    this.selectedDealId.set(null);
+    this.selectedContactId.set(contactId);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  closeDealPanel() {
+    this.selectedDealId.set(null);
+    const ret = this.overlayReturn;
+    this.overlayReturn = null;
+    if (ret?.type === 'contact') {
+      this.selectedContactId.set(ret.id);
+    }
+  }
+
+  closeContactPanel() {
+    this.selectedContactId.set(null);
+    const ret = this.overlayReturn;
+    this.overlayReturn = null;
+    if (ret?.type === 'deal') {
+      this.selectedDealId.set(ret.id);
     }
   }
 
@@ -1231,7 +1271,10 @@ export class PanelGestorComponent implements OnInit, OnDestroy {
   onDealDelete(deal: CrmDeal) {
     this.crmService.deleteDeal(deal.id).subscribe({
       next: () => {
-        if (this.selectedDealId() === deal.id) this.selectedDealId.set(null);
+        if (this.selectedDealId() === deal.id) {
+          this.overlayReturn = null;
+          this.selectedDealId.set(null);
+        }
         this.loadDeals();
         this.loadCrmSummary();
         this.toast.success('Eliminado del embudo');
@@ -1241,6 +1284,7 @@ export class PanelGestorComponent implements OnInit, OnDestroy {
   }
 
   onDealDeleted() {
+    this.overlayReturn = null;
     this.selectedDealId.set(null);
     this.loadDeals();
     this.loadCrmSummary();
