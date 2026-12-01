@@ -677,12 +677,37 @@ export interface PeritoDeal {
   peritoCompletedAt?: string | null;
   contactName?: string | null;
   serviceImageUrl?: string | null;
+  /** Solo si el trámite tiene vehículo asociado */
+  vehicleId?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
 
+export interface PeritoAssignedVehicle {
+  id: string;
+  plate: string;
+  make?: string | null;
+  model?: string | null;
+  year?: number | null;
+  vehicleType?: 'auto' | 'moto' | null;
+  state?: string | null;
+  engomadoColor?: string | null;
+  circulationCardName?: string | null;
+  vehicleNotes?: string | null;
+  insuranceExpiry?: string | null;
+  insuranceExpired?: boolean;
+  tenenciaStatus?: string | null;
+  tenenciaYear?: number | null;
+  verificationHologram?: string | null;
+  nextVerificationDate?: string | null;
+  verificationStatus?: string | null;
+  verificationLabel?: string | null;
+}
+
 export interface PeritoDealDetail {
   deal: PeritoDeal;
+  /** Ficha del vehículo asignado al trámite (null si no hay) */
+  assignedVehicle?: PeritoAssignedVehicle | null;
   documents: {
     gestor: { id: string; fileName: string; fileUrl: string; notes?: string; docKind?: string; createdAt?: string }[];
     client: {

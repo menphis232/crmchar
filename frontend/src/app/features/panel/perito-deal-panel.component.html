@@ -91,6 +91,71 @@
           </section>
         }
 
+        @if (data.assignedVehicle; as v) {
+          <section class="deal-section">
+            <h4>Vehículo asignado</h4>
+            <div class="perito-vehicle-card" aria-label="Datos del vehículo asignado">
+              <p class="perito-vehicle-card-title">{{ vehicleTitle(v) }}</p>
+              <div class="perito-vehicle-grid">
+                <div class="perito-vehicle-field">
+                  <span>Placas</span>
+                  <strong>{{ v.plate || '—' }}</strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Tipo</span>
+                  <strong>{{ vehicleTypeLabel(v.vehicleType) }}</strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Marca / modelo / año</span>
+                  <strong>{{ vehicleMmyLabel(v) }}</strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Estado</span>
+                  <strong>{{ v.state || '—' }}</strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Engomado</span>
+                  <strong>{{ engomadoLabel(v.engomadoColor) || '—' }}</strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Tenencia</span>
+                  <strong>{{ tenenciaLabel(v.tenenciaStatus) }}</strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Póliza</span>
+                  <strong [class.is-expired]="v.insuranceExpired">
+                    {{ v.insuranceExpiry ? (v.insuranceExpiry | date:'dd/MM/yyyy') : '—' }}
+                    @if (v.insuranceExpired) { · vencida }
+                  </strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Holograma</span>
+                  <strong>{{ v.verificationHologram || '—' }}</strong>
+                </div>
+                <div class="perito-vehicle-field">
+                  <span>Verificación</span>
+                  <strong>{{ v.verificationLabel || '—' }}</strong>
+                </div>
+                @if (v.nextVerificationDate) {
+                  <div class="perito-vehicle-field">
+                    <span>Próx. verificación</span>
+                    <strong>{{ v.nextVerificationDate | date:'dd/MM/yyyy' }}</strong>
+                  </div>
+                }
+                @if (v.circulationCardName) {
+                  <div class="perito-vehicle-field">
+                    <span>Tarjeta a nombre de</span>
+                    <strong>{{ v.circulationCardName }}</strong>
+                  </div>
+                }
+              </div>
+              @if (v.vehicleNotes) {
+                <p class="perito-vehicle-notes">{{ v.vehicleNotes }}</p>
+              }
+            </div>
+          </section>
+        }
+
         @if (data.documents.gestor.length) {
           <section class="deal-section">
             <h4>Archivos de la gestoría</h4>

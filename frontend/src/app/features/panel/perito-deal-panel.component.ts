@@ -6,11 +6,13 @@ import {
   LucideX, LucideUpload, LucideTrash2, LucideFileText, LucideStickyNote, LucideExternalLink,
   LucideEye, LucideDownload, LucideCar,
 } from '@lucide/angular';
-import { PeritoDealDetail } from '../../models';
+import { PeritoAssignedVehicle, PeritoDealDetail } from '../../models';
 import { PeritoService, UploadService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { ToastService } from '../../core/toast.service';
 import { PERITO_STAGES, PERITO_STAGE_LABELS } from '../../shared/perito-stages';
+import { engomadoLabel } from '../../shared/engomado-colors';
+import { formatVehicleLabel } from '../../shared/mexico-vehicle-catalog';
 import { environment } from '../../../environments/environment';
 
 type PeritoPreviewDoc = {
@@ -121,6 +123,30 @@ export class PeritoDealPanelComponent implements OnInit {
 
   serviceImageUrl(deal: { serviceImageUrl?: string | null } | null | undefined): string {
     return String(deal?.serviceImageUrl || '').trim();
+  }
+
+  readonly engomadoLabel = engomadoLabel;
+
+  vehicleTitle(v: PeritoAssignedVehicle): string {
+    const mmy = formatVehicleLabel(v);
+    if (mmy) return `${v.plate} · ${mmy}`;
+    return v.vehicleType === 'moto' ? `Moto · ${v.plate}` : v.plate;
+  }
+
+  vehicleMmyLabel(v: Pick<PeritoAssignedVehicle, 'make' | 'model' | 'year'>): string {
+    const mmy = [v.make, v.model, v.year].filter((x) => x != null && x !== '').join(' ');
+    return mmy || '—';
+  }
+
+  vehicleTypeLabel(type?: 'auto' | 'moto' | null): string {
+    return type === 'moto' ? 'Moto' : 'Auto';
+  }
+
+  tenenciaLabel(status?: string | null): string {
+    if (status === 'si') return 'Sí, pagada';
+    if (status === 'no') return 'No pagada';
+    if (status === 'pendiente') return 'Pendiente';
+    return status || '—';
   }
 
   changeStage(stage: string) {

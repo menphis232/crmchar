@@ -9,6 +9,7 @@ import { requireActiveSubscription } from '../middleware/subscription.js';
 import {
   PERITO_STAGES, PERITO_STAGE_LABELS, isValidPeritoStage, peritoStagesForApi, PERITO_SUCCESS_STAGE,
 } from '../crm/perito-stages.js';
+import { vehicleRowWithVerification } from '../crm/verification-utils.js';
 import { emitChatMessage, emitUserNotification } from '../utils/socket-events.js';
 
 /** Avisa al gestor (in-app, sin correo) que un perito actualizó un trámite. */
@@ -78,6 +79,7 @@ function peritoDealRow(row) {
     updatedAt: row.updated_at,
     contactName: row.contact_name || null,
     serviceImageUrl: row.service_image_url || null,
+    vehicleId: row.vehicle_id || null,
   };
 }
 
@@ -153,7 +155,17 @@ peritoRouter.get('/deals', async (req, res) => {
   }
 });
 
-/** Papeles precargados en la cartera del vehículo (o de todos los autos del contacto). */
+/** Solo el vehículo asignado al trámite (nunca toda la cartera del contacto). */
+async function loadAssignedVehicleForPeritoDeal(deal, orgId) {
+  if (!deal?.vehicle_id) return null;
+  const row = await get(
+    `SELECT * FROM contact_vehicles WHERE id = ? AND user_id = ?`,
+    [deal.vehicle_id, orgId],
+  );
+  return row ? vehicleRowWithVerification(row) : null;
+}
+
+/** Papeles precargados solo de la cartera del vehículo asignado al trámite. */
 async function loadVehicleDocsForPeritoDeal(deal, orgId) {
   let vehicles = [];
   if (deal.vehicle_id) {
@@ -163,13 +175,6 @@ async function loadVehicleDocsForPeritoDeal(deal, orgId) {
       [deal.vehicle_id, orgId],
     );
     if (v) vehicles = [v];
-  }
-  if (!vehicles.length && deal.contact_id) {
-    vehicles = await query(
-      `SELECT id, contact_id, plate, make, model, year
-       FROM contact_vehicles WHERE contact_id = ? AND user_id = ? ORDER BY plate ASC`,
-      [deal.contact_id, orgId],
-    );
   }
   if (!vehicles.length) return [];
 
@@ -289,7 +294,7 @@ peritoRouter.get('/deals/:id', async (req, res) => {
     if (!deal) return res.status(404).json({ error: 'Trámite no encontrado' });
 
     const orgId = req.user.parent_id;
-    const [crmDocs, clientDocs, vehicleDocs, uploads, notes] = await Promise.all([
+    const [crmDocs, clientDocs, vehicleDocs, uploads, notes, assignedVehicle] = await Promise.all([
       query(
         `SELECT id, file_name AS fileName, file_url AS fileUrl, notes, doc_kind AS docKind, created_at AS createdAt
          FROM crm_documents WHERE deal_id = ? AND user_id = ? ORDER BY created_at DESC`,
@@ -311,9 +316,10 @@ peritoRouter.get('/deals/:id', async (req, res) => {
          WHERE deal_id = ? ORDER BY created_at DESC`,
         [req.params.id],
       ),
+      loadAssignedVehicleForPeritoDeal(deal, orgId),
     ]);
 
-    // Unifica docs del trámite + cartera del auto para que el perito vea lo precargado.
+    // Unifica docs del trámite + cartera del auto asignado para que el perito vea lo precargado.
     const clientUrlSeen = new Set(clientDocs.map((d) => String(d.fileUrl || '')));
     const mergedClient = [
       ...clientDocs,
@@ -337,6 +343,7 @@ peritoRouter.get('/deals/:id', async (req, res) => {
 
     res.json({
       deal: peritoDealRow(deal),
+      assignedVehicle,
       documents: { gestor: crmDocs, client: mergedClient, vehicle: vehicleDocs },
       uploads,
       notes,

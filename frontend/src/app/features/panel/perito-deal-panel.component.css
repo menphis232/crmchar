@@ -715,3 +715,59 @@ label.btn-upload {
   color: #dc2626;
   border-color: #fecaca;
 }
+
+.perito-vehicle-card {
+  padding: 12px 14px;
+  border: 1px solid #e6e9ef;
+  border-radius: 10px;
+  background: #f7f8fa;
+}
+
+.perito-vehicle-card-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #323338;
+}
+
+.perito-vehicle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+}
+
+@media (max-width: 640px) {
+  .perito-vehicle-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.perito-vehicle-field span {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #676879;
+  margin-bottom: 2px;
+}
+
+.perito-vehicle-field strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #323338;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.perito-vehicle-field strong.is-expired {
+  color: #d83a52;
+}
+
+.perito-vehicle-notes {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #676879;
+  line-height: 1.4;
+}
