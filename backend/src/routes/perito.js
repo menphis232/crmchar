@@ -35,6 +35,28 @@ async function notifyGestorPeritoUpdate(gestorUserId, { dealId, title, body }) {
 
 const router = Router();
 
+/** Misma lógica que panel cliente: foto del servicio por id o por título. */
+const PERITO_SERVICE_MATCH_SQL = `
+  SELECT gs2.id FROM gestor_services gs2
+  WHERE (
+    TRIM(gs2.name) = TRIM(d.title)
+    OR TRIM(gs2.name) LIKE CONCAT(TRIM(d.title), ' %')
+    OR TRIM(gs2.name) LIKE CONCAT(TRIM(d.title), '|%')
+    OR TRIM(gs2.name) LIKE CONCAT(TRIM(d.title), ' |%')
+    OR TRIM(d.title) LIKE CONCAT(TRIM(gs2.name), '%')
+  )
+  AND (
+    (g.id IS NOT NULL AND gs2.gestor_id = g.id)
+    OR (g.id IS NULL AND gs2.image_url IS NOT NULL AND gs2.image_url <> '')
+  )
+  ORDER BY
+    (g.id IS NOT NULL AND gs2.gestor_id = g.id) DESC,
+    (TRIM(gs2.name) = TRIM(d.title)) DESC,
+    (gs2.image_url IS NOT NULL AND gs2.image_url <> '') DESC,
+    LENGTH(TRIM(gs2.name)) ASC
+  LIMIT 1
+`;
+
 function peritoDealRow(row) {
   if (!row) return null;
   return {
@@ -55,6 +77,7 @@ function peritoDealRow(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     contactName: row.contact_name || null,
+    serviceImageUrl: row.service_image_url || null,
   };
 }
 
@@ -72,9 +95,15 @@ async function loadStaffMessages(dealId) {
 
 async function loadPeritoDeal(peritoUserId, dealId) {
   return get(
-    `SELECT d.*, c.name AS contact_name
+    `SELECT d.*, c.name AS contact_name, gs.image_url AS service_image_url
      FROM crm_deals d
      JOIN contacts c ON c.id = d.contact_id
+     LEFT JOIN users u ON u.id = d.user_id
+     LEFT JOIN gestores g ON g.user_id = COALESCE(u.parent_id, u.id)
+     LEFT JOIN gestor_services gs ON gs.id = COALESCE(
+       NULLIF(d.gestor_service_id, ''),
+       (${PERITO_SERVICE_MATCH_SQL})
+     )
      WHERE d.id = ? AND d.perito_id = ?`,
     [dealId, peritoUserId],
   );

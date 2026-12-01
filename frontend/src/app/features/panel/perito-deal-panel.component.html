@@ -17,11 +17,20 @@
 
     <div class="deal-panel">
       <div class="deal-panel-header">
-        <div style="flex:1;min-width:0;">
-          <h3>{{ data.deal.title || 'Trámite' }}</h3>
-          @if (data.deal.contactName) {
-            <p class="perito-client-name">{{ data.deal.contactName }}</p>
+        <div class="perito-deal-heading">
+          @if (serviceImageUrl(data.deal); as svcImg) {
+            <img class="perito-deal-photo" [src]="svcImg" [alt]="data.deal.title || 'Servicio'" loading="lazy">
+          } @else {
+            <span class="perito-deal-photo perito-deal-photo--placeholder" aria-hidden="true">
+              <svg lucideCar [size]="40" aria-hidden="true"></svg>
+            </span>
           }
+          <div class="perito-deal-heading-copy">
+            <h3>{{ data.deal.title || 'Trámite' }}</h3>
+            @if (data.deal.contactName) {
+              <p class="perito-client-name">{{ data.deal.contactName }}</p>
+            }
+          </div>
         </div>
       </div>
 

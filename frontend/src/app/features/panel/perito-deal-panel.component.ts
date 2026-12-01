@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
 import {
   LucideX, LucideUpload, LucideTrash2, LucideFileText, LucideStickyNote, LucideExternalLink,
-  LucideEye, LucideDownload,
+  LucideEye, LucideDownload, LucideCar,
 } from '@lucide/angular';
 import { PeritoDealDetail } from '../../models';
 import { PeritoService, UploadService } from '../../core/api.service';
@@ -30,7 +30,7 @@ const UPLOAD_LABELS: Record<string, string> = {
   imports: [
     CommonModule, FormsModule, DatePipe,
     LucideX, LucideUpload, LucideTrash2, LucideFileText, LucideStickyNote, LucideExternalLink,
-    LucideEye, LucideDownload,
+    LucideEye, LucideDownload, LucideCar,
   ],
   templateUrl: './perito-deal-panel.component.html',
   styleUrl: './perito-deal-panel.component.css',
@@ -115,6 +115,10 @@ export class PeritoDealPanelComponent implements OnInit {
 
   close() {
     this.closed.emit();
+  }
+
+  serviceImageUrl(deal: { serviceImageUrl?: string | null } | null | undefined): string {
+    return String(deal?.serviceImageUrl || '').trim();
   }
 
   changeStage(stage: string) {

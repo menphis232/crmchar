@@ -664,6 +664,7 @@ export interface PeritoDeal {
   peritoAssignedAt?: string | null;
   peritoCompletedAt?: string | null;
   contactName?: string | null;
+  serviceImageUrl?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }
