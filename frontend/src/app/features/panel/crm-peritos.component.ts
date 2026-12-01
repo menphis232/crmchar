@@ -42,6 +42,15 @@ export class CrmPeritosComponent implements OnInit {
   payReceiptFile: File | null = null;
   payUploading = signal(false);
   form = { name: '', phone: '', password: '' };
+  /** Credenciales para enviar al perito recién creado / con clave nueva. */
+  accessNotice = signal<{
+    name: string;
+    phone: string;
+    password: string;
+    loginUrl: string;
+    whatsappUrl: string;
+    created: boolean;
+  } | null>(null);
 
   ngOnInit() {
     this.reload();
@@ -184,6 +193,65 @@ export class CrmPeritosComponent implements OnInit {
     this.editingId.set(null);
   }
 
+  generatePassword() {
+    const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    let out = '';
+    const bytes = new Uint8Array(10);
+    crypto.getRandomValues(bytes);
+    for (const b of bytes) out += alphabet[b % alphabet.length];
+    this.form.password = out;
+    this.message.set('Contraseña generada. Guarda para ver el mensaje listo para enviar.');
+  }
+
+  private peritoLoginUrl(): string {
+    if (typeof window !== 'undefined' && window.location?.origin) {
+      return `${window.location.origin}/login/gestor`;
+    }
+    return 'https://central.tramitesvehicularesdemexico.com/login/gestor';
+  }
+
+  private buildWhatsappUrl(name: string, phone: string, password: string, loginUrl: string): string {
+    const text = [
+      `Hola ${name},`,
+      '',
+      'Tu acceso al panel de perito:',
+      `Link: ${loginUrl}`,
+      `Usuario (teléfono): ${phone}`,
+      `Contraseña: ${password}`,
+    ].join('\n');
+    return `https://wa.me/52${phone}?text=${encodeURIComponent(text)}`;
+  }
+
+  private showAccessNotice(opts: { name: string; phone: string; password: string; created: boolean }) {
+    const loginUrl = this.peritoLoginUrl();
+    this.accessNotice.set({
+      name: opts.name,
+      phone: opts.phone,
+      password: opts.password,
+      loginUrl,
+      whatsappUrl: this.buildWhatsappUrl(opts.name, opts.phone, opts.password, loginUrl),
+      created: opts.created,
+    });
+  }
+
+  copyAccess() {
+    const access = this.accessNotice();
+    if (!access) return;
+    const lines = [
+      `Link: ${access.loginUrl}`,
+      `Usuario (teléfono): ${access.phone}`,
+      `Contraseña: ${access.password}`,
+    ];
+    navigator.clipboard?.writeText(lines.join('\n')).then(
+      () => this.toast.success('Credenciales copiadas'),
+      () => this.toast.warning('No se pudo copiar. Anótalas de la ventana.'),
+    );
+  }
+
+  closeAccessNotice() {
+    this.accessNotice.set(null);
+  }
+
   save() {
     if (!this.form.name.trim()) {
       this.message.set('Faltan datos: nombre requerido');
@@ -199,32 +267,39 @@ export class CrmPeritosComponent implements OnInit {
       return;
     }
     const id = this.editingId();
+    const name = this.form.name.trim();
+    const password = this.form.password;
     if (id) {
-      const payload: { name?: string; phone?: string; password?: string } = { name: this.form.name.trim() };
+      const payload: { name?: string; phone?: string; password?: string } = { name };
       if (phone) payload.phone = phone;
-      if (this.form.password) payload.password = this.form.password;
+      if (password) payload.password = password;
       this.crmService.updatePerito(id, payload).subscribe({
         next: () => {
           this.message.set('Perito actualizado');
           this.closeForm();
           this.reload();
+          if (password && phone) {
+            this.showAccessNotice({ name, phone, password, created: false });
+          }
         },
         error: (e) => this.message.set(e.error?.error || 'Error al actualizar'),
       });
     } else {
-      if (!phone || !this.form.password) {
+      if (!phone || !password) {
         this.message.set('Faltan datos: teléfono y contraseña requeridos');
         return;
       }
-      this.crmService.createPerito({
-        name: this.form.name.trim(),
-        phone,
-        password: this.form.password,
-      }).subscribe({
-        next: () => {
-          this.message.set('Perito creado');
+      this.crmService.createPerito({ name, phone, password }).subscribe({
+        next: (res) => {
+          this.message.set('Perito creado. Copia o envía las credenciales.');
           this.closeForm();
           this.reload();
+          this.showAccessNotice({
+            name: res.name || name,
+            phone: res.phone || phone,
+            password,
+            created: true,
+          });
         },
         error: (e) => this.message.set(e.error?.error || 'Error al crear perito'),
       });

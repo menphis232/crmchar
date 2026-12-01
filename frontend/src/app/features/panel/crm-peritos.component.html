@@ -202,6 +202,7 @@
       <p class="mon-board-desc">
         Cuentas externas con acceso solo a su tablero de trámites. No reciben correos del flujo.
         Entran en <strong>/login/gestor</strong> con su teléfono y la contraseña que les pongas aquí.
+        Al crearlos verás el link, usuario y clave listos para copiar o mandar por WhatsApp.
       </p>
     </div>
     @if (!showForm()) {
@@ -238,11 +239,16 @@
             placeholder="Mínimo 6 caracteres"
             autocomplete="new-password"
           />
+          <button type="button" class="mon-tool-btn perito-gen-pass" (click)="generatePassword()">
+            Generar contraseña
+          </button>
         </div>
       </form>
       <div class="team-form-actions">
         <button type="button" class="mon-tool-btn" (click)="closeForm()">Cancelar</button>
-        <button type="button" class="mon-btn-primary" (click)="save()">Guardar</button>
+        <button type="button" class="mon-btn-primary" (click)="save()">
+          {{ editingId() ? 'Guardar' : 'Crear y mostrar acceso' }}
+        </button>
       </div>
     </div>
   }
@@ -296,3 +302,44 @@
     }
   </div>
 </div>
+
+@if (accessNotice(); as access) {
+  <div class="mon-access-overlay" (click)="closeAccessNotice()">
+    <div class="mon-access-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="perito-access-title">
+      <button type="button" class="mon-access-close" (click)="closeAccessNotice()" aria-label="Cerrar">×</button>
+      <p class="mon-access-eyebrow">Panel del perito</p>
+      <h3 id="perito-access-title" class="mon-access-title">
+        {{ access.created ? 'Usuario y clave listos' : 'Clave actualizada' }}
+      </h3>
+      <p class="mon-access-desc">
+        @if (access.created) {
+          Cuenta nueva para <strong>{{ access.name }}</strong>. Copia los datos o ábrelos en WhatsApp para mandárselos.
+        } @else {
+          Nueva clave para <strong>{{ access.name }}</strong>. La anterior ya no sirve.
+        }
+      </p>
+      <div class="mon-access-creds">
+        <div class="mon-access-row">
+          <span class="mon-access-label">Link de entrada</span>
+          <strong class="mon-access-value mon-access-value--link">{{ access.loginUrl }}</strong>
+        </div>
+        <div class="mon-access-row">
+          <span class="mon-access-label">Usuario (teléfono)</span>
+          <strong class="mon-access-value">{{ access.phone }}</strong>
+        </div>
+        <div class="mon-access-row">
+          <span class="mon-access-label">Contraseña</span>
+          <strong class="mon-access-value mon-access-value--mono">{{ access.password }}</strong>
+        </div>
+      </div>
+      <p class="mon-access-hint">
+        La contraseña no se puede consultar después. Si no la enviaste, edita al perito, genera una nueva y vuelve a mandarla.
+      </p>
+      <div class="mon-access-actions">
+        <button type="button" class="mon-access-btn" (click)="copyAccess()">Copiar todo</button>
+        <a class="mon-access-btn mon-access-btn--primary" [href]="access.whatsappUrl" target="_blank" rel="noopener">WhatsApp</a>
+        <button type="button" class="mon-access-btn" (click)="closeAccessNotice()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+}

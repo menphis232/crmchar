@@ -3439,7 +3439,12 @@ router.post('/peritos', gestorOwnerOnly, async (req, res) => {
       `INSERT INTO users (id, email, phone, password_hash, role, name, parent_id, status) VALUES (?, ?, ?, ?, 'perito', ?, ?, 'active')`,
       [id, peritoInternalEmail(cleanPhone), cleanPhone, bcrypt.hashSync(password, 10), name.trim(), req.user.id],
     );
-    res.status(201).json({ id });
+    res.status(201).json({
+      id,
+      name: name.trim(),
+      phone: cleanPhone,
+      loginPath: '/login/gestor',
+    });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error al crear perito' });

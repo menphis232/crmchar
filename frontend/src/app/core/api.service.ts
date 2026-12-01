@@ -187,7 +187,7 @@ export class CrmService {
   }
   getPeritos() { return this.http.get<PeritoAccount[]>(`${this.base}/peritos`); }
   createPerito(data: { name: string; phone: string; password: string }) {
-    return this.http.post<{ id: string }>(`${this.base}/peritos`, data);
+    return this.http.post<{ id: string; name: string; phone: string; loginPath: string }>(`${this.base}/peritos`, data);
   }
   updatePerito(id: string, data: { name?: string; phone?: string; password?: string }) {
     return this.http.put<{ ok: boolean }>(`${this.base}/peritos/${id}`, data);
