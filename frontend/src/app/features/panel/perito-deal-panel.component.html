@@ -246,13 +246,13 @@
           </button>
         </div>
         <div class="doc-preview-body">
-          @if (isPdfUrl(doc.fileUrl)) {
-            <iframe class="doc-preview-frame" [src]="safePreviewUrl(doc.fileUrl)" [title]="doc.title"></iframe>
+          @if (isPdfUrl(doc.fileUrl) && previewSafeUrl(); as pdfSrc) {
+            <iframe class="doc-preview-frame" [src]="pdfSrc" [title]="doc.title"></iframe>
           } @else if (isImageUrl(doc.fileUrl)) {
             <img class="doc-preview-image" [src]="previewFileUrl(doc.fileUrl)" [alt]="doc.title">
           } @else {
-            <p class="perito-empty">Vista previa no disponible para este tipo de archivo.</p>
-            <button type="button" class="perito-doc-btn" (click)="downloadDocument(doc)">Descargar</button>
+            <p class="perito-empty" style="padding:16px;">Vista previa no disponible para este tipo de archivo.</p>
+            <button type="button" class="perito-doc-btn" style="margin:0 16px 16px;" (click)="downloadDocument(doc)">Descargar</button>
           }
         </div>
       </div>

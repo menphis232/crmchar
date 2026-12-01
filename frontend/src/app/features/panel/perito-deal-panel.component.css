@@ -340,15 +340,17 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
+  overscroll-behavior: contain;
 }
 
 .doc-preview-box {
   background: #111;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  max-width: 900px;
+  max-width: 960px;
   width: 100%;
+  height: min(90vh, 920px);
   max-height: 90vh;
   display: flex;
   flex-direction: column;
@@ -362,26 +364,33 @@
   align-items: center;
   padding: 12px 16px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 
 .doc-preview-body {
-  flex: 1;
-  overflow: auto;
-  padding: 12px;
-  min-height: 200px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .doc-preview-frame {
   width: 100%;
-  min-height: 70vh;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
   border: none;
-  border-radius: 8px;
   background: #fff;
 }
 
 .doc-preview-image {
+  display: block;
   max-width: 100%;
-  border-radius: 8px;
+  max-height: 100%;
+  margin: auto;
+  object-fit: contain;
 }
 
 .perito-empty {

@@ -1,7 +1,7 @@
 import { Component, input, output, signal, inject, OnInit } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import {
   LucideX, LucideUpload, LucideTrash2, LucideFileText, LucideStickyNote, LucideExternalLink,
   LucideEye, LucideDownload, LucideCar,
@@ -48,6 +48,8 @@ export class PeritoDealPanelComponent implements OnInit {
 
   detail = signal<PeritoDealDetail | null>(null);
   previewDoc = signal<PeritoPreviewDoc | null>(null);
+  /** Cache: recrear SafeResourceUrl en cada CD recarga el iframe y hace saltar la vista. */
+  previewSafeUrl = signal<SafeResourceUrl | null>(null);
   loading = signal(true);
   newNote = '';
   newStaffMessage = '';
@@ -260,20 +262,27 @@ export class PeritoDealPanelComponent implements OnInit {
     return `${base}${url.startsWith('/') ? url : `/${url}`}`;
   }
 
-  safePreviewUrl(url: string) {
-    return this.sanitizer.bypassSecurityTrustResourceUrl(this.previewFileUrl(url));
+  safePreviewUrl(_url?: string) {
+    return this.previewSafeUrl();
   }
 
   openPreview(doc: { id?: string; fileUrl: string; fileName?: string; documentType?: string; docType?: string }) {
+    const raw = this.previewFileUrl(doc.fileUrl);
+    this.previewSafeUrl.set(
+      raw ? this.sanitizer.bypassSecurityTrustResourceUrl(raw) : null,
+    );
     this.previewDoc.set({
       id: doc.id || doc.fileUrl,
       title: doc.documentType || doc.fileName || this.uploadLabel(doc.docType || '') || 'Documento',
       fileUrl: doc.fileUrl,
     });
+    document.body.style.overflow = 'hidden';
   }
 
   closePreview() {
     this.previewDoc.set(null);
+    this.previewSafeUrl.set(null);
+    document.body.style.overflow = '';
   }
 
   downloadDocument(doc: { fileUrl: string; fileName?: string; documentType?: string; title?: string }) {

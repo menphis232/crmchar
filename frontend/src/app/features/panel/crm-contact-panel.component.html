@@ -552,13 +552,13 @@
           </button>
         </div>
         <div class="doc-preview-body">
-          @if (isPdfUrl(doc.fileUrl)) {
-            <iframe class="doc-preview-frame" [src]="safePreviewUrl(doc.fileUrl)" [title]="doc.label || doc.fileName"></iframe>
+          @if (isPdfUrl(doc.fileUrl) && previewSafeUrl(); as pdfSrc) {
+            <iframe class="doc-preview-frame" [src]="pdfSrc" [title]="doc.label || doc.fileName"></iframe>
           } @else if (isImageUrl(doc.fileUrl)) {
             <img class="doc-preview-image" [src]="previewFileUrl(doc.fileUrl)" [alt]="doc.label || doc.fileName">
           } @else {
-            <p class="card-desc">Vista previa no disponible para este tipo de archivo.</p>
-            <a [href]="previewFileUrl(doc.fileUrl)" target="_blank" rel="noopener" class="deal-outline-btn">Abrir archivo</a>
+            <p class="card-desc" style="padding:16px;">Vista previa no disponible para este tipo de archivo.</p>
+            <a [href]="previewFileUrl(doc.fileUrl)" target="_blank" rel="noopener" class="deal-outline-btn" style="margin:0 16px 16px;">Abrir archivo</a>
           }
         </div>
       </div>

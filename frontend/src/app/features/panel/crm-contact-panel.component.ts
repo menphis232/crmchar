@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { DatePipe } from '@angular/common';
 import { DateOnlyMxPipe } from '../../shared/date-only-mx.pipe';
 import { MxDateInputComponent } from '../../shared/mx-date-input.component';
-import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { LucideCheck, LucideChevronDown, LucideChevronRight, LucideCircle, LucideCircleCheck, LucideDownload, LucideEye, LucideMail, LucidePencil, LucidePhone, LucidePlus, LucideSave, LucideTag, LucideTrash2, LucideUpload, LucideX } from '@lucide/angular';
 import { CrmService, UploadService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -343,14 +343,16 @@ import { formatVehicleLabel } from '../../shared/mexico-vehicle-catalog';
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 16px;
+      overscroll-behavior: contain;
     }
     .doc-preview-box {
       background: #111;
       border: 1px solid rgba(255,255,255,0.12);
       border-radius: 12px;
-      max-width: 900px;
+      max-width: 960px;
       width: 100%;
+      height: min(90vh, 920px);
       max-height: 90vh;
       display: flex;
       flex-direction: column;
@@ -363,23 +365,31 @@ import { formatVehicleLabel } from '../../shared/mexico-vehicle-catalog';
       align-items: center;
       padding: 12px 16px;
       border-bottom: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
     }
     .doc-preview-body {
-      flex: 1;
-      overflow: auto;
-      padding: 12px;
-      min-height: 200px;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
     }
     .doc-preview-frame {
       width: 100%;
-      min-height: 70vh;
+      height: 100%;
+      min-height: 0;
+      flex: 1 1 auto;
       border: none;
-      border-radius: 8px;
       background: #fff;
     }
     .doc-preview-image {
+      display: block;
       max-width: 100%;
-      border-radius: 8px;
+      max-height: 100%;
+      margin: auto;
+      object-fit: contain;
+      border-radius: 0;
     }
     .mon-access-overlay {
       position: fixed;
@@ -549,6 +559,8 @@ export class CrmContactPanelComponent {
   editingVehicleId = signal<string | null>(null);
   uploadingVehicleId = signal<string | null>(null);
   previewDoc = signal<CrmContactVehicleDocument | null>(null);
+  /** Cache: recrear SafeResourceUrl en cada CD recarga el iframe y hace saltar la vista. */
+  previewSafeUrl = signal<SafeResourceUrl | null>(null);
   labelingDocId = signal<string | null>(null);
   labelDraft = '';
   walletDocs = signal<any[]>([]);
@@ -1072,11 +1084,18 @@ export class CrmContactPanelComponent {
   }
 
   openPreview(doc: CrmContactVehicleDocument) {
+    const raw = this.previewFileUrl(doc.fileUrl);
+    this.previewSafeUrl.set(
+      raw ? this.sanitizer.bypassSecurityTrustResourceUrl(raw) : null,
+    );
     this.previewDoc.set(doc);
+    document.body.style.overflow = 'hidden';
   }
 
   closePreview() {
     this.previewDoc.set(null);
+    this.previewSafeUrl.set(null);
+    document.body.style.overflow = '';
   }
 
   previewFileUrl(url: string): string {
@@ -1086,8 +1105,8 @@ export class CrmContactPanelComponent {
     return `${base}${url.startsWith('/') ? url : `/${url}`}`;
   }
 
-  safePreviewUrl(url: string) {
-    return this.sanitizer.bypassSecurityTrustResourceUrl(this.previewFileUrl(url));
+  safePreviewUrl(_url?: string) {
+    return this.previewSafeUrl();
   }
 
   isPdfUrl(url: string): boolean {
