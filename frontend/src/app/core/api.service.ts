@@ -300,6 +300,7 @@ export class CrmService {
     make?: string;
     model?: string;
     year?: number | null;
+    vehicleType?: 'auto' | 'moto';
     state?: string;
     engomadoColor?: string;
     vehicleNotes?: string;
@@ -316,6 +317,7 @@ export class CrmService {
     make: string;
     model: string;
     year: number | null;
+    vehicleType: 'auto' | 'moto';
     state: string;
     engomadoColor: string;
     vehicleNotes: string;
