@@ -1855,7 +1855,7 @@ export class CrmDealPanelComponent implements OnDestroy {
       return;
     }
     this.uploadingQuoteImage.set(true);
-    this.uploadService.uploadImage(file).subscribe({
+    this.uploadService.uploadFile(file).subscribe({
       next: (res) => {
         this.quoteServiceImageUrl = res.url;
         this.uploadingQuoteImage.set(false);
