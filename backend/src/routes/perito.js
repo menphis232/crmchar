@@ -288,6 +288,37 @@ async function loadVehicleDocsForPeritoDeal(deal, orgId) {
   return out;
 }
 
+/**
+ * Finanzas del perito: pagos que la gestoría le ha hecho por sus servicios.
+ * Solo concepto (título del trámite), monto, fecha y comprobante. Sin datos del cliente.
+ */
+peritoRouter.get('/payments', async (req, res) => {
+  try {
+    const rows = await query(
+      `SELECT d.id, d.title, d.perito_service_cost, d.perito_service_paid_at, d.updated_at,
+              d.perito_service_receipt_url, d.perito_service_receipt_name
+       FROM crm_deals d
+       WHERE d.perito_id = ? AND d.perito_service_paid = 'pagado'
+       ORDER BY COALESCE(d.perito_service_paid_at, d.updated_at) DESC`,
+      [req.user.id],
+    );
+    const items = rows.map((r) => ({
+      id: r.id,
+      concept: r.title || 'Trámite',
+      amount: r.perito_service_cost != null ? Number(r.perito_service_cost) : 0,
+      // Trámites pagados antes de esta función no tienen fecha exacta: se usa la última actualización.
+      paidAt: r.perito_service_paid_at || r.updated_at || null,
+      receiptUrl: r.perito_service_receipt_url || null,
+      receiptName: r.perito_service_receipt_name || null,
+    }));
+    const totalPaid = items.reduce((sum, i) => sum + i.amount, 0);
+    res.json({ items, totals: { totalPaid, count: items.length } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Error al cargar finanzas' });
+  }
+});
+
 peritoRouter.get('/deals/:id', async (req, res) => {
   try {
     const deal = await loadPeritoDeal(req.user.id, req.params.id);

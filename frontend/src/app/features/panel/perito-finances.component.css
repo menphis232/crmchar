@@ -1,0 +1,96 @@
+.perito-fin-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.perito-fin-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+}
+
+.perito-fin-label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mon-muted);
+}
+
+.perito-fin-amount {
+  font-size: 24px;
+  color: var(--mon-text);
+}
+
+.perito-fin-card {
+  padding: 16px 20px;
+}
+
+.perito-fin-muted {
+  color: var(--mon-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.perito-fin-error {
+  color: #ef4444;
+  margin: 0 0 10px;
+}
+
+.perito-fin-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--mon-muted);
+}
+
+.perito-fin-table-wrap {
+  overflow-x: auto;
+}
+
+.perito-fin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.perito-fin-table th,
+.perito-fin-table td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--mon-border);
+  color: var(--mon-text);
+  vertical-align: middle;
+}
+
+.perito-fin-table th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--mon-muted);
+  font-weight: 600;
+}
+
+.perito-fin-num {
+  text-align: right !important;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.perito-fin-receipt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mon-primary, #6366f1);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.perito-fin-receipt:hover {
+  text-decoration: underline;
+}

@@ -5,8 +5,9 @@ import { PeritoService } from '../../core/api.service';
 import { PeritoDeal } from '../../models';
 import { PeritoKanbanComponent } from './perito-kanban.component';
 import { PeritoDealPanelComponent } from './perito-deal-panel.component';
+import { PeritoFinancesComponent } from './perito-finances.component';
 import { PanelUserMenuComponent } from './panel-user-menu.component';
-import { LucideClipboardList } from '@lucide/angular';
+import { LucideClipboardList, LucideWallet } from '@lucide/angular';
 import { TVM_LOGO_URL, TVM_MAIN_SITE_URL } from '../../shared/brand.constants';
 
 @Component({
@@ -17,7 +18,8 @@ import { TVM_LOGO_URL, TVM_MAIN_SITE_URL } from '../../shared/brand.constants';
   },
   standalone: true,
   imports: [
-    CommonModule, PeritoKanbanComponent, PeritoDealPanelComponent, PanelUserMenuComponent, LucideClipboardList,
+    CommonModule, PeritoKanbanComponent, PeritoDealPanelComponent, PeritoFinancesComponent, PanelUserMenuComponent,
+    LucideClipboardList, LucideWallet,
   ],
   templateUrl: './panel-perito.component.html',
   styleUrls: ['./panel-dashboard.css', './panel-perito.component.css', './panel-datta.css'],
@@ -32,6 +34,7 @@ export class PanelPeritoComponent implements OnInit {
   stages = signal<{ id: string; label: string }[]>([]);
   loading = signal(true);
   selectedDealId = signal<string | null>(null);
+  view = signal<'trabajo' | 'finanzas'>('trabajo');
   isMobileMenuOpen = signal(false);
   sidebarCollapsed = signal(
     typeof localStorage !== 'undefined' && localStorage.getItem('crm_sidebar_collapsed') === '1',
@@ -71,6 +74,18 @@ export class PanelPeritoComponent implements OnInit {
 
   closeDeal() {
     this.selectedDealId.set(null);
+  }
+
+  showTrabajo() {
+    this.view.set('trabajo');
+    this.isMobileMenuOpen.set(false);
+    this.closeDeal();
+  }
+
+  showFinanzas() {
+    this.view.set('finanzas');
+    this.isMobileMenuOpen.set(false);
+    this.closeDeal();
   }
 
   onStageChange(ev: { deal: PeritoDeal; stage: string }) {

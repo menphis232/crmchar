@@ -923,6 +923,13 @@ router.patch('/deals/:id', async (req, res) => {
       }
       sets.push('perito_service_paid = ?');
       params.push(peritoServicePaid);
+      // Fecha de pago: se fija al pasar a pagado y se limpia al volver a pendiente
+      const wasPaid = deal.perito_service_paid === 'pagado';
+      if (peritoServicePaid === 'pagado' && !wasPaid) {
+        sets.push('perito_service_paid_at = NOW()');
+      } else if (peritoServicePaid === 'pendiente' && wasPaid) {
+        sets.push('perito_service_paid_at = NULL');
+      }
     }
 
     if (vehicleId !== undefined && role === 'gestor') {
@@ -3315,6 +3322,7 @@ router.post('/peritos/deals/:id/mark-service-paid', gestorOwnerOnly, async (req,
     await run(
       `UPDATE crm_deals
        SET perito_service_paid = 'pagado',
+           perito_service_paid_at = COALESCE(perito_service_paid_at, NOW()),
            perito_service_receipt_url = COALESCE(?, perito_service_receipt_url),
            perito_service_receipt_name = COALESCE(?, perito_service_receipt_name),
            updated_at = NOW()

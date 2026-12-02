@@ -1,0 +1,68 @@
+<div class="perito-page-header">
+  <h1 class="card-title">Finanzas</h1>
+  <p class="card-desc">Pagos que tu gestoría te ha hecho por tus servicios.</p>
+</div>
+
+@if (loading()) {
+  <div class="dash-card perito-fin-card">
+    <p class="perito-fin-muted">Cargando pagos…</p>
+  </div>
+} @else if (error()) {
+  <div class="dash-card perito-fin-card">
+    <p class="perito-fin-error">{{ error() }}</p>
+    <button type="button" class="btn-ghost small" (click)="load()">Reintentar</button>
+  </div>
+} @else {
+  <div class="perito-fin-summary">
+    <div class="dash-card perito-fin-stat">
+      <span class="perito-fin-label">Total recibido</span>
+      <strong class="perito-fin-amount">{{ totalPaid() | currency:'MXN':'symbol-narrow':'1.2-2' }}</strong>
+    </div>
+    <div class="dash-card perito-fin-stat">
+      <span class="perito-fin-label">Pagos recibidos</span>
+      <strong class="perito-fin-amount">{{ count() }}</strong>
+    </div>
+  </div>
+
+  <div class="dash-card perito-fin-card">
+    @if (!items().length) {
+      <div class="perito-fin-empty">
+        <svg lucideWallet [size]="36" aria-hidden="true"></svg>
+        <p>Aún no tienes pagos registrados.</p>
+        <p class="perito-fin-muted">Cuando tu gestoría marque un servicio como pagado, aparecerá aquí.</p>
+      </div>
+    } @else {
+      <div class="perito-fin-table-wrap">
+        <table class="perito-fin-table">
+          <thead>
+            <tr>
+              <th scope="col">Fecha</th>
+              <th scope="col">Concepto (trámite)</th>
+              <th scope="col" class="perito-fin-num">Monto</th>
+              <th scope="col">Comprobante</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item.id) {
+              <tr>
+                <td>{{ item.paidAt ? (item.paidAt | date:'dd MMM yyyy') : '—' }}</td>
+                <td>{{ item.concept }}</td>
+                <td class="perito-fin-num">{{ item.amount | currency:'MXN':'symbol-narrow':'1.2-2' }}</td>
+                <td>
+                  @if (item.receiptUrl) {
+                    <a class="perito-fin-receipt" [href]="item.receiptUrl" target="_blank" rel="noopener">
+                      <svg lucideReceipt [size]="14" aria-hidden="true"></svg>
+                      {{ item.receiptName || 'Ver comprobante' }}
+                    </a>
+                  } @else {
+                    <span class="perito-fin-muted">Sin comprobante</span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+}

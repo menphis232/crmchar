@@ -1723,6 +1723,25 @@ async function migrate() {
       console.log('Migración v82 (contact_vehicles.vehicle_type) aplicada.');
     }
 
+    const v83Path = path.join(__dirname, '..', 'sql', 'migration-v83-perito-service-paid-at.sql');
+    if (fs.existsSync(v83Path)) {
+      const v83 = fs.readFileSync(v83Path, 'utf8');
+      const conn83 = await mysql.createConnection({
+        host: process.env.DB_HOST || 'db',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || 'root',
+        database: process.env.DB_NAME || 'tramites_vehiculares',
+        multipleStatements: true,
+      });
+      for (const stmt of v83.split(';').map(s => s.trim()).filter(Boolean)) {
+        try { await conn83.query(stmt); } catch (e) {
+          if (!['ER_DUP_FIELDNAME', 'ER_TABLE_EXISTS_ERROR', 'ER_DUP_KEYNAME', 'ER_DUP_ENTRY'].includes(e.code)) throw e;
+        }
+      }
+      await conn83.end();
+      console.log('Migración v83 (crm_deals.perito_service_paid_at) aplicada.');
+    }
+
     console.log('Todas las migraciones completadas.');
   process.exit(0);
 }

@@ -907,6 +907,20 @@ export class BillingService {
   resubscribe() { return this.http.post<{ success: boolean; checkoutUrl?: string }>(`${this.base}/resubscribe`, {}); }
 }
 
+export interface PeritoPaymentItem {
+  id: string;
+  concept: string;
+  amount: number;
+  paidAt: string | null;
+  receiptUrl: string | null;
+  receiptName: string | null;
+}
+
+export interface PeritoPaymentsResponse {
+  items: PeritoPaymentItem[];
+  totals: { totalPaid: number; count: number };
+}
+
 @Injectable({ providedIn: 'root' })
 export class PeritoService {
   private base = `${environment.apiUrl}/perito`;
@@ -922,6 +936,10 @@ export class PeritoService {
 
   getDeal(id: string) {
     return this.http.get<PeritoDealDetail>(`${this.base}/deals/${id}`);
+  }
+
+  getPayments() {
+    return this.http.get<PeritoPaymentsResponse>(`${this.base}/payments`);
   }
 
   updateStage(dealId: string, stage: string) {

@@ -47,12 +47,21 @@
     </a>
     <p class="datta-nav-caption">Espacio de trabajo</p>
 
-    <button class="dash-link dash-link-with-icon active" type="button" (click)="isMobileMenuOpen.set(false); closeDeal()">
+    <button class="dash-link dash-link-with-icon" type="button"
+            [class.active]="view() === 'trabajo'"
+            (click)="showTrabajo()">
       <svg lucideClipboardList [size]="16" [strokeWidth]="2" class="dash-link-icon" aria-hidden="true"></svg>
       Mis trámites
       @if (deals().length) {
         <span class="kanban-count">{{ deals().length }}</span>
       }
+    </button>
+
+    <button class="dash-link dash-link-with-icon" type="button"
+            [class.active]="view() === 'finanzas'"
+            (click)="showFinanzas()">
+      <svg lucideWallet [size]="16" [strokeWidth]="2" class="dash-link-icon" aria-hidden="true"></svg>
+      Finanzas
     </button>
   </aside>
 
@@ -65,7 +74,13 @@
       />
     }
 
-    <div class="dash-main-flow" [hidden]="!!selectedDealId()">
+    @if (view() === 'finanzas' && !selectedDealId()) {
+      <div class="dash-main-flow">
+        <app-perito-finances />
+      </div>
+    }
+
+    <div class="dash-main-flow" [hidden]="!!selectedDealId() || view() !== 'trabajo'">
       <div class="perito-page-header">
         <h1 class="card-title">Panel del perito</h1>
         <p class="card-desc">Gestiona los trámites que tu gestoría te asigna. Arrastra tarjetas entre etapas o haz clic para ver el detalle.</p>
