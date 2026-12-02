@@ -1,4 +1,5 @@
 import PDFDocument from 'pdfkit';
+import sharp from 'sharp';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -135,7 +136,30 @@ async function resolveServiceImageBuffer(deal, quote, orgUser) {
     } catch { /* ignore */ }
   }
   if (!imgUrl) return null;
-  return loadLogoBuffer(imgUrl);
+  const raw = await loadLogoBuffer(imgUrl);
+  return normalizeServiceImage(raw);
+}
+
+/**
+ * Normaliza la foto del trámite antes de incrustarla en el PDF:
+ * - corrige orientación EXIF y convierte a sRGB (evita tonos grises/lavados),
+ * - aplana transparencia sobre blanco (PNG con alfa o gamma),
+ * - recorta al formato de la caja (56x40 pt) centrando en la zona principal,
+ * - exporta JPEG nítido a 6 px por punto para que no se vea borroso.
+ */
+async function normalizeServiceImage(buf) {
+  if (!buf) return null;
+  try {
+    return await sharp(buf)
+      .rotate()
+      .flatten({ background: '#ffffff' })
+      .toColourspace('srgb')
+      .resize({ width: 336, height: 240, fit: 'cover', position: 'attention' })
+      .jpeg({ quality: 92, progressive: false, chromaSubsampling: '4:4:4' })
+      .toBuffer();
+  } catch {
+    return null;
+  }
 }
 
 /** Dibuja una imagen rectangular con esquinas redondeadas y recorte cover. */
