@@ -26,6 +26,7 @@ import mpRoutes from './routes/mp.js';
 import supportRoutes from './routes/support.js';
 import knowledgeRoutes from './routes/knowledge.js';
 import libroazulRoutes from './routes/libroazul.js';
+import vehicleCatalogRoutes from './routes/vehicle-catalog.js';
 import { testConnection, run } from './db.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -81,6 +82,7 @@ app.use('/api/mp', mpRoutes);
 app.use('/api/support', supportRoutes);
 app.use('/api/knowledge', knowledgeRoutes);
 app.use('/api/libroazul', libroazulRoutes);
+app.use('/api/vehicle-catalog', vehicleCatalogRoutes);
 app.use('/og', ogRoutes);
 // Rutas cortas para compartir con OG tags
 app.use('/s', shareRoutes);   // /s/:id  → autos

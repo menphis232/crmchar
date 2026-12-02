@@ -142,6 +142,10 @@
         <svg lucideWrench [size]="16" [strokeWidth]="2" class="dash-link-icon" aria-hidden="true"></svg>
         Servicios
       </button>
+      <button class="dash-link dash-link-with-icon" [class.active]="tab() === 'catalogo_vehiculos'" (click)="setTab('catalogo_vehiculos'); isMobileMenuOpen.set(false)">
+        <svg lucideCar [size]="16" [strokeWidth]="2" class="dash-link-icon" aria-hidden="true"></svg>
+        Catálogo vehículos
+      </button>
     }
     @if (hasPerm('finanzas')) {
       <button class="dash-link dash-link-with-icon" [class.active]="tab() === 'finanzas'" (click)="setTab('finanzas'); isMobileMenuOpen.set(false)">
@@ -1890,6 +1894,10 @@
 
     @if (tab() === 'peritos') {
       <app-crm-peritos (openDeal)="openDeal($event)"></app-crm-peritos>
+    }
+
+    @if (tab() === 'catalogo_vehiculos') {
+      <app-vehicle-catalog-manager></app-vehicle-catalog-manager>
     }
 
     <!-- ── PAGE BUILDER ── -->

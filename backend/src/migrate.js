@@ -1742,6 +1742,25 @@ async function migrate() {
       console.log('Migración v83 (crm_deals.perito_service_paid_at) aplicada.');
     }
 
+    const v84Path = path.join(__dirname, '..', 'sql', 'migration-v84-vehicle-catalog.sql');
+    if (fs.existsSync(v84Path)) {
+      const v84 = fs.readFileSync(v84Path, 'utf8');
+      const conn84 = await mysql.createConnection({
+        host: process.env.DB_HOST || 'db',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || 'root',
+        database: process.env.DB_NAME || 'tramites_vehiculares',
+        multipleStatements: true,
+      });
+      for (const stmt of v84.split(';').map(s => s.trim()).filter(Boolean)) {
+        try { await conn84.query(stmt); } catch (e) {
+          if (!['ER_DUP_FIELDNAME', 'ER_TABLE_EXISTS_ERROR', 'ER_DUP_KEYNAME', 'ER_DUP_ENTRY'].includes(e.code)) throw e;
+        }
+      }
+      await conn84.end();
+      console.log('Migración v84 (vehicle_catalog_entries) aplicada.');
+    }
+
     console.log('Todas las migraciones completadas.');
   process.exit(0);
 }

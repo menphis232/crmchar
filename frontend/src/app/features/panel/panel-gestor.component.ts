@@ -22,6 +22,7 @@ import { NotificationBellComponent } from '../../shared/notification-bell.compon
 import { ThemeSwitchComponent } from '../../shared/theme-switch.component';
 import { CrmTeamComponent } from './crm-team.component';
 import { CrmPeritosComponent } from './crm-peritos.component';
+import { VehicleCatalogManagerComponent } from './vehicle-catalog-manager.component';
 import { FinancesComponent } from './finances.component';
 import { PageBuilderComponent } from './page-builder.component';
 import { ToastService } from '../../core/toast.service';
@@ -103,7 +104,7 @@ import {
   GESTOR_SERVICE_IMAGE_SIZE_LABEL,
 } from '../../shared/gestor-media.constants';
 
-type GestorTab = 'dashboard' | 'pipeline' | 'clientes' | 'actividad' | 'servicios' | 'perfil' | 'asistente' | 'entrenar_ia' | 'plantillas' | 'pdf_designer' | 'team' | 'peritos' | 'finanzas' | 'page_builder' | 'automatizaciones';
+type GestorTab = 'dashboard' | 'pipeline' | 'clientes' | 'actividad' | 'servicios' | 'catalogo_vehiculos' | 'perfil' | 'asistente' | 'entrenar_ia' | 'plantillas' | 'pdf_designer' | 'team' | 'peritos' | 'finanzas' | 'page_builder' | 'automatizaciones';
 
 type ClientActivityItem = {
   userId: string;
@@ -156,7 +157,7 @@ const DEFAULT_GESTOR_STAGES: CrmStageConfig[] = [
   standalone: true,
   imports: [
     RouterLink, FormsModule, DecimalPipe, DatePipe, CrmKanbanComponent, CrmDealPanelComponent,
-    CrmTodayInboxComponent, CrmContactPanelComponent, CrmClientsDirectoryComponent, CrmDealsBoardComponent, PdfDesignerComponent, NotificationBellComponent, ThemeSwitchComponent, CrmTeamComponent, CrmPeritosComponent, FinancesComponent, PageBuilderComponent, PanelColorPaletteComponent, AiAssistantComponent, PanelUserMenuComponent, PanelSubscriptionLockComponent, ImageCropperModalComponent,
+    CrmTodayInboxComponent, CrmContactPanelComponent, CrmClientsDirectoryComponent, CrmDealsBoardComponent, PdfDesignerComponent, NotificationBellComponent, ThemeSwitchComponent, CrmTeamComponent, CrmPeritosComponent, VehicleCatalogManagerComponent, FinancesComponent, PageBuilderComponent, PanelColorPaletteComponent, AiAssistantComponent, PanelUserMenuComponent, PanelSubscriptionLockComponent, ImageCropperModalComponent,
     LucideSettings, LucideLayoutDashboard, LucideFunnel, LucideWrench, LucideLandmark, LucideBot, LucideFileText, LucidePalette, LucideUsers, LucideUserCheck, LucideGlobe, LucideSparkles, LucideLightbulb, LucideLink, LucideCopy, LucideClock, LucideSquarePen, LucideCreditCard, LucideMapPin, LucidePlus, LucideCamera, LucideSearch, LucideTriangleAlert, LucideX, LucideGripVertical, LucideChevronUp, LucideChevronDown, LucideChevronLeft, LucideChevronRight, LucideImage, LucideStar, LucideCar, LucideZap, LucideWallet, LucideGraduationCap, LucideActivity, LucideRefreshCw, LucideEye, LucideEyeOff,
   ],
   templateUrl: './panel-gestor.component.html',

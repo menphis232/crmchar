@@ -1,12 +1,10 @@
-import { Component, model, computed, effect } from '@angular/core';
+import { Component, model, computed, effect, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   VehicleKind,
-  getVehicleMakes,
-  getVehicleModels,
-  getVehicleYears,
   normalizeVehicleKind,
 } from './mexico-vehicle-catalog';
+import { VehicleCatalogService } from '../core/vehicle-catalog.service';
 
 @Component({
   selector: 'app-vehicle-mmy-select',
@@ -54,7 +52,7 @@ import {
           <label>Año</label>
           <select [ngModel]="year()" (ngModelChange)="year.set($event ? +$event : null)" [disabled]="!submodel()">
             <option [ngValue]="null">— Selecciona año —</option>
-            @for (y of years; track y) {
+            @for (y of years(); track y) {
               <option [ngValue]="y">{{ y }}</option>
             }
           </select>
@@ -157,28 +155,31 @@ import {
   `],
 })
 export class VehicleMmySelectComponent {
+  private catalog = inject(VehicleCatalogService);
+
   kind = model<VehicleKind>('auto');
   make = model<string>('');
   submodel = model<string>('');
   year = model<number | null>(null);
 
-  readonly years = getVehicleYears();
-
-  makes = computed(() => getVehicleMakes(this.kind()));
-  models = computed(() => getVehicleModels(this.make(), this.kind()));
+  makes = computed(() => this.catalog.getMakes(this.kind()));
+  models = computed(() => this.catalog.getModels(this.make(), this.kind()));
+  years = computed(() => this.catalog.getYears(this.make(), this.submodel(), this.kind()));
 
   constructor() {
+    this.catalog.ensureLoaded();
     effect(() => {
+      if (!this.catalog.loaded()) return;
       const k = this.kind();
       const mk = this.make();
       const sm = this.submodel();
-      if (mk && !getVehicleMakes(k).includes(mk)) {
+      if (mk && !this.catalog.getMakes(k).includes(mk)) {
         this.make.set('');
         this.submodel.set('');
         this.year.set(null);
         return;
       }
-      if (sm && mk && !getVehicleModels(mk, k).includes(sm)) {
+      if (sm && mk && !this.catalog.getModels(mk, k).includes(sm)) {
         this.submodel.set('');
         this.year.set(null);
       }
