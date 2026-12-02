@@ -22,7 +22,7 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
       // Don't show toast for background polling requests
-      const silentPaths = ['/crm/dashboard', '/crm/notifications', '/crm/today-inbox', '/crm/ai/insights'];
+      const silentPaths = ['/crm/dashboard', '/crm/notifications', '/crm/today-inbox', '/crm/ai/insights', '/auth/refresh'];
       const isSilent = req.context.get(SKIP_ERROR_TOAST) || silentPaths.some(p => req.url.includes(p));
       const isAuthForm = AUTH_FORM_PATHS.some((p) => req.url.includes(p));
 

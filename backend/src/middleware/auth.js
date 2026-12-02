@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'tramites-dev-secret-change-in-prod';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '30d';
 
 export function signToken(user, extras = {}) {
   return jwt.sign(
@@ -17,7 +18,7 @@ export function signToken(user, extras = {}) {
       ...(extras && typeof extras === 'object' ? extras : {}),
     },
     JWT_SECRET,
-    { expiresIn: extras?.impersonatedBy ? '2h' : '7d' }
+    { expiresIn: extras?.impersonatedBy ? '2h' : JWT_EXPIRES_IN }
   );
 }
 

@@ -1,15 +1,65 @@
 import { Injectable, signal } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { AiTraining, User } from '../models';
 import { OneSignalService } from './onesignal.service';
+import { SKIP_ERROR_TOAST } from './error.interceptor';
 
 const TOKEN_KEY = 'tramites_token';
 const USER_KEY = 'tramites_user';
 const IMPERSONATOR_TOKEN_KEY = 'tramites_impersonator_token';
 const IMPERSONATOR_USER_KEY = 'tramites_impersonator_user';
+const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 30; // 30 días
+const REFRESH_THRESHOLD_MS = 1000 * 60 * 60 * 24 * 20; // renovar si quedan < 20 días
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const prefix = `${name}=`;
+  const parts = document.cookie.split(';');
+  for (const part of parts) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(prefix)) {
+      return decodeURIComponent(trimmed.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
+function writeCookie(name: string, value: string, maxAgeSec: number) {
+  if (typeof document === 'undefined') return;
+  const secure = typeof location !== 'undefined' && location.protocol === 'https:' ? '; Secure' : '';
+  document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${maxAgeSec}; Path=/; SameSite=Lax${secure}`;
+}
+
+export function clearPersistedSession() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+  } catch { /* ignore */ }
+  writeCookie(TOKEN_KEY, '', 0);
+}
+
+export function readPersistedToken(): string | null {
+  try {
+    const fromLs = localStorage.getItem(TOKEN_KEY);
+    if (fromLs) return fromLs;
+  } catch { /* ignore */ }
+  const fromCookie = readCookie(TOKEN_KEY);
+  if (fromCookie) {
+    try { localStorage.setItem(TOKEN_KEY, fromCookie); } catch { /* ignore */ }
+  }
+  return fromCookie;
+}
+
+function decodeJwtPayload(token: string): any | null {
+  try {
+    return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+  } catch {
+    return null;
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -22,8 +72,12 @@ export class AuthService {
     private router: Router,
     private oneSignal: OneSignalService,
   ) {
-    // Si el JWT ya expiró, limpiar localStorage para que el login no rebote al panel
-    this.isLoggedIn.set(this.hasValidSession());
+    // Si el JWT ya expiró, limpiar almacenamiento para que el login no rebote al panel
+    const valid = this.hasValidSession();
+    this.isLoggedIn.set(valid);
+    if (valid) {
+      this.refreshSessionIfNeeded();
+    }
   }
 
   /** true solo si hay token y aún no venció (evita "logueado" fantasma). */
@@ -34,23 +88,65 @@ export class AuthService {
       this.clearSessionLocal();
       return false;
     }
+    if (!this.user()) {
+      const recovered = this.userFromToken(token);
+      if (recovered) this.user.set(recovered);
+    }
     return true;
   }
 
   private isJwtExpired(token: string): boolean {
-    try {
-      const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
-      if (!payload?.exp) return false;
-      // margen 30s por reloj del cliente
-      return payload.exp * 1000 <= Date.now() + 30_000;
-    } catch {
-      return true;
-    }
+    const payload = decodeJwtPayload(token);
+    if (!payload) return true;
+    if (!payload?.exp) return false;
+    // margen 30s por reloj del cliente
+    return payload.exp * 1000 <= Date.now() + 30_000;
+  }
+
+  private userFromToken(token: string): User | null {
+    const p = decodeJwtPayload(token);
+    if (!p?.id || !p?.role) return null;
+    return {
+      id: p.id,
+      email: p.email || '',
+      role: p.role,
+      name: p.name || '',
+      parent_id: p.parent_id ?? null,
+      permissions: p.permissions,
+      status: p.status,
+      profile_type: p.profile_type ?? null,
+      phone: p.phone ?? null,
+    } as User;
+  }
+
+  /** Renueva el JWT en segundo plano (sliding session) para que no caduque mientras el usuario usa la app. */
+  private refreshSessionIfNeeded() {
+    if (this.isImpersonating()) return;
+    const token = this.getToken();
+    if (!token) return;
+    const payload = decodeJwtPayload(token);
+    if (!payload?.exp || payload?.impersonatedBy) return;
+
+    const remainingMs = payload.exp * 1000 - Date.now();
+    const missingCachedUser = !localStorage.getItem(USER_KEY);
+    if (remainingMs > REFRESH_THRESHOLD_MS && !missingCachedUser) return;
+
+    this.http.post<{ token: string; user: User }>(
+      `${environment.apiUrl}/auth/refresh`,
+      {},
+      { context: new HttpContext().set(SKIP_ERROR_TOAST, true) },
+    ).subscribe({
+      next: (res) => {
+        if (res?.token && res?.user) {
+          this.setSession(res.token, res.user);
+        }
+      },
+      error: () => { /* fallo temporal de red: mantener sesión actual */ },
+    });
   }
 
   private clearSessionLocal() {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
+    clearPersistedSession();
     this.clearImpersonatorBackup();
     this.user.set(null);
     this.isLoggedIn.set(false);
@@ -156,20 +252,27 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
+    return readPersistedToken();
   }
 
   private setSession(token: string, user: User) {
-    localStorage.setItem(TOKEN_KEY, token);
-    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+      localStorage.setItem(USER_KEY, JSON.stringify(user));
+    } catch { /* ignore */ }
+    writeCookie(TOKEN_KEY, token, COOKIE_MAX_AGE_SEC);
     this.user.set(user);
     this.isLoggedIn.set(true);
     this.oneSignal.syncUser(user.id, user.role);
   }
 
   private loadUser(): User | null {
-    const raw = localStorage.getItem(USER_KEY);
-    return raw ? JSON.parse(raw) : null;
+    try {
+      const raw = localStorage.getItem(USER_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch { /* ignore */ }
+    const token = readPersistedToken();
+    return token ? this.userFromToken(token) : null;
   }
 
   /** Ruta del panel según el rol de sesión. Nunca debe devolver /login si hay sesión. */

@@ -1,4 +1,5 @@
 import { HttpInterceptorFn } from '@angular/common/http';
+import { clearPersistedSession, readPersistedToken } from './auth.service';
 
 function isJwtExpired(token: string): boolean {
   try {
@@ -11,13 +12,12 @@ function isJwtExpired(token: string): boolean {
 }
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const token = localStorage.getItem('tramites_token');
+  const token = readPersistedToken();
   // No mandar Bearer vencido (rompe UX de re-login y contamina /auth/login)
   if (token && !isJwtExpired(token)) {
     req = req.clone({ setHeaders: { Authorization: `Bearer ${token}` } });
   } else if (token) {
-    localStorage.removeItem('tramites_token');
-    localStorage.removeItem('tramites_user');
+    clearPersistedSession();
   }
   return next(req);
 };

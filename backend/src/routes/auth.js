@@ -751,4 +751,37 @@ router.patch('/change-email', authRequired, async (req, res) => {
   }
 });
 
+// Renovar JWT (sliding session) para mantener la sesión activa mientras el usuario usa la app
+router.post('/refresh', authRequired, async (req, res) => {
+  try {
+    if (req.user?.impersonatedBy) {
+      return res.status(400).json({ error: 'Sesión temporal no renovable.' });
+    }
+    const row = await get('SELECT * FROM users WHERE id = ?', [req.user.id]);
+    if (!row) return res.status(401).json({ error: 'Usuario no encontrado.' });
+    if (row.status === 'deactivated') {
+      return res.status(401).json({ error: 'Cuenta desactivada.' });
+    }
+
+    if (row.permissions && typeof row.permissions === 'string') {
+      try { row.permissions = JSON.parse(row.permissions); } catch { /* ignore */ }
+    }
+
+    const subscriptionStatus = await getOrgSubscriptionStatus(row.id, row.parent_id);
+    const { password_hash, status: _s, ...safe } = row;
+    safe.status = subscriptionStatus;
+    if (row.parent_id) {
+      const org = await get('SELECT payment_failed_count FROM users WHERE id = ?', [row.parent_id]);
+      safe.payment_failed_count = org?.payment_failed_count || 0;
+    } else {
+      safe.payment_failed_count = row.payment_failed_count || 0;
+    }
+
+    res.json({ token: signToken(safe), user: safe });
+  } catch (err) {
+    console.error('auth refresh error:', err);
+    res.status(500).json({ error: 'No se pudo renovar la sesión.' });
+  }
+});
+
 export default router;
