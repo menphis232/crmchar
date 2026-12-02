@@ -454,7 +454,7 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       doc.restore();
 
       doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(11).text('COSTO TOTAL', boxX + 22, totalBarY + 9);
-      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(13).text(formatMoney(total), boxX + 300, totalBarY + 8, { width: 193, align: 'right' });
+      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(13).text(formatMoney(total), boxX + 300, totalBarY + 8, { width: 193, align: 'right' });
 
       doc.font('Helvetica');
       doc.y = startY + boxH + 14;
