@@ -2,6 +2,7 @@ import PDFDocument from 'pdfkit';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { get } from '../db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.join(__dirname, '..', '..', 'uploads');
@@ -62,13 +63,74 @@ function parseChecklistForPdf(val) {
 
 function renderChecklistBlock(doc, title, items, GOLD, BLACK) {
   if (!items.length) return;
-  doc.fillColor(GOLD).fontSize(11).text(title);
-  doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
-  doc.moveDown(0.7);
+  const x = 40;
+  const w = 515;
+  if (doc.y > 700) doc.addPage();
+  const titleY = doc.y;
+  doc.rect(x, titleY + 1, 3, 12).fill(GOLD);
+  doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(10.5).text(title, x + 10, titleY);
+  doc.moveDown(0.5);
+  doc.font('Helvetica');
   for (const item of items) {
-    doc.fillColor(BLACK).fontSize(9).text(`✓ ${item.text}`, { lineGap: 2 });
+    if (doc.y > 745) doc.addPage();
+    const rowY = doc.y;
+    doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(9.5).text('✓', x + 10, rowY);
+    doc.fillColor('#262933').font('Helvetica').fontSize(9.5).text(item.text, x + 24, rowY, { width: w - 28, lineGap: 2 });
+    doc.moveDown(0.25);
   }
-  doc.moveDown(0.8);
+  doc.moveDown(0.65);
+}
+
+/** Busca la foto del servicio (por gestor_service_id o coincidencia de título). */
+async function resolveServiceImageBuffer(deal, quote, orgUser) {
+  let imgUrl = quote?.service_image_url || quote?.serviceImageUrl || deal?.service_image_url || deal?.serviceImageUrl || null;
+  if (!imgUrl && deal?.gestor_service_id) {
+    try {
+      const row = await get('SELECT image_url FROM gestor_services WHERE id = ? LIMIT 1', [deal.gestor_service_id]);
+      if (row?.image_url) imgUrl = row.image_url;
+    } catch { /* ignore */ }
+  }
+  if (!imgUrl && deal?.title) {
+    try {
+      const title = String(deal.title).trim();
+      const row = await get(
+        `SELECT gs.image_url
+         FROM gestor_services gs
+         LEFT JOIN gestores g ON g.id = gs.gestor_id
+         WHERE gs.image_url IS NOT NULL AND gs.image_url <> ''
+           AND (
+             TRIM(gs.name) = ?
+             OR TRIM(gs.name) LIKE CONCAT(?, ' %')
+             OR TRIM(gs.name) LIKE CONCAT(?, '|%')
+             OR TRIM(gs.name) LIKE CONCAT(?, ' |%')
+             OR ? LIKE CONCAT(TRIM(gs.name), '%')
+           )
+         ORDER BY
+           (g.user_id = ?) DESC,
+           (TRIM(gs.name) = ?) DESC,
+           LENGTH(TRIM(gs.name)) ASC
+         LIMIT 1`,
+        [title, title, title, title, title, orgUser?.id || '', title],
+      );
+      if (row?.image_url) imgUrl = row.image_url;
+    } catch { /* ignore */ }
+  }
+  if (!imgUrl) return null;
+  return loadLogoBuffer(imgUrl);
+}
+
+/** Dibuja una imagen rectangular con esquinas redondeadas y recorte cover. */
+function drawRoundedImageCover(doc, buf, x, y, boxW, boxH, radius = 8) {
+  const img = doc.openImage(buf);
+  const scale = Math.max(boxW / img.width, boxH / img.height);
+  const w = img.width * scale;
+  const h = img.height * scale;
+  const ox = x + (boxW - w) / 2;
+  const oy = y + (boxH - h) / 2;
+  doc.save();
+  doc.roundedRect(x, y, boxW, boxH, radius).clip();
+  doc.image(buf, ox, oy, { width: w, height: h });
+  doc.restore();
 }
 
 const CONCESIONARIA_DEFAULT_FOOTER =
@@ -192,6 +254,10 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
 
   const footerText = settings.footerText || (isGestor ? GESTOR_DEFAULT_FOOTER : CONCESIONARIA_DEFAULT_FOOTER);
 
+  // Acento superior en toda la hoja
+  doc.rect(0, 0, doc.page.width, 6).fill(GOLD);
+  doc.y = 26;
+
   // Block definitions
   const blocks = {
     header: async () => {
@@ -200,39 +266,39 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       try {
         const logoBuffer = await resolvePdfLogoBuffer(concesionaria);
         if (logoBuffer) {
-          drawPdfLogoCover(doc, logoBuffer, 40, headerStartY);
+          drawPdfLogoCover(doc, logoBuffer, 40, headerStartY, 46);
           logoLoaded = true;
         }
       } catch (err) {
         console.warn('Could not load PDF logo:', err.message);
       }
 
+      const textX = logoLoaded ? 98 : 40;
       if (!logoLoaded) {
         doc
           .fillColor(GREEN)
-          .fontSize(24)
-          .text('TRÁMITES', 50, headerStartY, { continued: true })
+          .font('Helvetica-Bold')
+          .fontSize(18)
+          .text('TRÁMITES', textX, headerStartY, { continued: true })
           .fillColor(GOLD)
           .text('VEHICULARES', { continued: true })
           .fillColor(GREEN)
           .text('.mx');
+      } else {
+        doc
+          .fillColor(BLACK)
+          .font('Helvetica-Bold')
+          .fontSize(13)
+          .text(concesionaria?.name || (isGestor ? 'Gestoría Autorizada' : 'Concesionaria Autorizada'), textX, headerStartY + 8, { width: 250 });
       }
-
-      doc.y = logoLoaded ? headerStartY + PDF_LOGO_BOX_PT + 6 : doc.y + 6;
 
       doc
         .fillColor(GRAY)
+        .font('Helvetica')
         .fontSize(9)
-        .text(concesionaria?.name || (isGestor ? 'Gestoría Autorizada' : 'Concesionaria Autorizada'), 40, doc.y)
-        .text(concesionaria?.email || 'contacto@tramitesvehiculares.mx');
-      
-      doc.moveDown(1);
-    },
+        .text(concesionaria?.email || 'contacto@tramitesvehiculares.mx', textX, logoLoaded ? headerStartY + 26 : doc.y + 2, { width: 250 });
 
-    title: async () => {
-      doc.fillColor(BLACK).fontSize(16).text('COTIZACIÓN', { align: 'left' });
-      
-      doc.moveDown(0.3);
+      // Etiqueta de cotización a la derecha del encabezado
       const createdAt = quote.created_at ? new Date(quote.created_at) : new Date();
       const validAt = quote.valid_until ? new Date(quote.valid_until) : new Date();
       const quoteDate = Number.isNaN(createdAt.getTime())
@@ -243,50 +309,99 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
         : validAt.toLocaleDateString('es-MX');
       const folioRaw = String(quote.id || 'cotizacion');
       const folio = (folioRaw.includes('-') ? folioRaw.split('-').pop() : folioRaw).toUpperCase();
-      
-      doc
-        .fontSize(9)
-        .fillColor(GRAY)
-        .text(`Folio: C-${folio}`)
-        .text(`Fecha: ${quoteDate}`)
-        .text(`Válida hasta: ${validUntil}`);
 
-      doc.moveDown(1);
+      doc
+        .fillColor(GOLD)
+        .font('Helvetica-Bold')
+        .fontSize(15)
+        .text('COTIZACIÓN', 360, headerStartY + 2, { width: 195, align: 'right' });
+      doc
+        .fillColor(GRAY)
+        .font('Helvetica')
+        .fontSize(8.5)
+        .text(`Folio: C-${folio}`, 360, headerStartY + 21, { width: 195, align: 'right' })
+        .text(`Fecha: ${quoteDate}  ·  Válida hasta: ${validUntil}`, 360, headerStartY + 33, { width: 195, align: 'right' });
+
+      const lineY = Math.max(headerStartY + 56, doc.y + 10);
+      doc.moveTo(40, lineY).lineTo(555, lineY).strokeColor('#e5e7eb').lineWidth(1).stroke();
+      doc.y = lineY + 14;
+    },
+
+    title: async () => {
+      // Ya renderizado en la columna derecha del encabezado para ahorrar espacio vertical y dar diseño limpio.
     },
 
     client: async () => {
-      doc.fillColor(GOLD).fontSize(11).text('DATOS DEL CLIENTE');
-      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
-      doc.moveDown(0.7);
-      
-      doc.fillColor(BLACK).fontSize(9)
-        .text(`Nombre: ${deal.contact_name || 'N/A'}`)
-        .text(`Teléfono: ${deal.contact_phone || deal.contact_whatsapp || 'N/A'}`)
-        .text(`Email: ${deal.contact_email || 'N/A'}`);
+      const boxX = 40;
+      const boxW = 515;
+      const boxY = doc.y;
+      const boxH = 58;
+      doc.save();
+      doc.roundedRect(boxX, boxY, boxW, boxH, 8).fillAndStroke('#f8f9fb', '#e5e7eb');
+      doc.restore();
 
-      doc.moveDown(0.9);
+      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(8.5).text('DATOS DEL CLIENTE', boxX + 14, boxY + 10);
+      doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(10.5).text(deal.contact_name || 'N/A', boxX + 14, boxY + 24, { width: 250 });
+
+      const contactParts = [
+        deal.contact_phone || deal.contact_whatsapp ? `Tel: ${deal.contact_phone || deal.contact_whatsapp}` : null,
+        deal.contact_email ? `Email: ${deal.contact_email}` : null,
+      ].filter(Boolean).join('   ·   ');
+      doc.fillColor(GRAY).font('Helvetica').fontSize(8.5).text(contactParts || 'Sin datos de contacto', boxX + 14, boxY + 40, { width: boxW - 28 });
+
+      doc.y = boxY + boxH + 14;
     },
 
     auto: async () => {
       if (isGestor) return;
 
-      doc.fillColor(GOLD).fontSize(11).text('VEHÍCULO COTIZADO');
-      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
+      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(11).text('VEHÍCULO COTIZADO');
+      doc.rect(doc.x, doc.y + 3, 515, 1).fill(GOLD);
       doc.moveDown(0.7);
 
-      doc.fillColor(BLACK).fontSize(10).text(deal.title, { bold: true });
-      doc.moveDown(0.7);
+      doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(10).text(deal.title);
+      doc.font('Helvetica').moveDown(0.7);
     },
 
     tramite: async () => {
       if (!isGestor) return;
 
-      doc.fillColor(GOLD).fontSize(11).text('TRÁMITE');
-      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
-      doc.moveDown(0.7);
+      const boxX = 40;
+      const boxW = 515;
+      const boxY = doc.y;
 
-      doc.fillColor(BLACK).fontSize(10).text(deal.title || 'Trámite vehicular', { bold: true });
-      doc.moveDown(0.7);
+      let svcImgBuf = null;
+      try {
+        svcImgBuf = await resolveServiceImageBuffer(deal, quote, orgUser);
+      } catch {
+        svcImgBuf = null;
+      }
+
+      const hasImg = !!svcImgBuf;
+      const boxH = hasImg ? 82 : 54;
+
+      doc.save();
+      doc.roundedRect(boxX, boxY, boxW, boxH, 8).fillAndStroke('#ffffff', '#e5e7eb');
+      doc.rect(boxX, boxY, 4, boxH).fill(GOLD);
+      doc.restore();
+
+      let textX = boxX + 16;
+      if (hasImg) {
+        try {
+          drawRoundedImageCover(doc, svcImgBuf, boxX + 14, boxY + 9, 86, 64, 6);
+          textX = boxX + 112;
+        } catch {
+          // Si falla la decodificación de la imagen, continúa sin romper el PDF
+        }
+      }
+
+      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(8.5).text('TRÁMITE COTIZADO', textX, boxY + (hasImg ? 16 : 11));
+      doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(13).text(deal.title || 'Trámite vehicular', textX, boxY + (hasImg ? 32 : 26), {
+        width: boxW - (textX - boxX) - 16,
+      });
+
+      doc.font('Helvetica');
+      doc.y = boxY + boxH + 16;
     },
 
     includes: async () => {
@@ -310,26 +425,39 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       const lines = parseAmountLines(quote, deal);
       const total = sumAmountLines(lines);
 
-      doc.moveDown(0.3);
-      doc.fillColor(GOLD).fontSize(11).text('TOTAL DE LA COTIZACIÓN');
-      doc.rect(doc.x, doc.y + 3, 500, 1).fill(GOLD);
-      doc.moveDown(0.7);
+      if (doc.y > 640) doc.addPage();
+      const boxX = 40;
+      const boxW = 515;
+      const startY = doc.y + 4;
+      const linesH = lines.length * 18;
+      const boxH = 32 + linesH + 40;
 
+      doc.save();
+      doc.roundedRect(boxX, startY, boxW, boxH, 8).fillAndStroke('#f8f9fb', '#e5e7eb');
+      doc.restore();
+
+      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(9).text('RESUMEN DE INVERSIÓN', boxX + 16, startY + 12);
+
+      let rowY = startY + 30;
       for (const line of lines) {
         const displayValue = line.op === 'subtract'
           ? `-$${Number(line.amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
           : formatMoney(line.amount);
-        doc.fillColor(GRAY).fontSize(9).text(`${line.label}:`, 40, doc.y, { continued: false });
-        doc.fillColor(BLACK).fontSize(9).text(displayValue, 340, doc.y - 11, { width: 160, align: 'right' });
-        doc.moveDown(0.45);
+        doc.fillColor(GRAY).font('Helvetica').fontSize(9.5).text(line.label, boxX + 16, rowY, { width: 320 });
+        doc.fillColor(BLACK).font('Helvetica').fontSize(9.5).text(displayValue, boxX + 340, rowY, { width: 159, align: 'right' });
+        rowY += 18;
       }
 
-      doc.moveDown(0.3);
-      doc.moveTo(40, doc.y).lineTo(520, doc.y).strokeColor(GOLD).lineWidth(1).stroke();
-      doc.moveDown(0.5);
-      doc.fillColor(BLACK).fontSize(12).text('COSTO TOTAL:', 40, doc.y, { continued: false });
-      doc.fillColor(BLACK).fontSize(12).text(formatMoney(total), 340, doc.y - 14, { width: 160, align: 'right' });
-      doc.moveDown(1);
+      const totalBarY = rowY + 6;
+      doc.save();
+      doc.roundedRect(boxX + 10, totalBarY, boxW - 20, 30, 6).fill(BLACK);
+      doc.restore();
+
+      doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(11).text('COSTO TOTAL', boxX + 22, totalBarY + 9);
+      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(13).text(formatMoney(total), boxX + 300, totalBarY + 8, { width: 193, align: 'right' });
+
+      doc.font('Helvetica');
+      doc.y = startY + boxH + 14;
     },
 
     financial: async () => {
