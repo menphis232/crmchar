@@ -661,38 +661,31 @@
   }
 }
 
-/* Foto opcional de la cotización (modo Crear y descargar) */
-.draft-photo-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+/* Foto opcional de la cotizacion (modo Crear y descargar) */
+.photo-drop-wrap { display: flex; align-items: center; gap: 8px; }
+.photo-drop {
+  flex: 1; display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer; position: relative;
+  transition: border-color 0.15s, background 0.15s;
 }
-.draft-photo-thumb {
-  width: 64px;
-  height: 46px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid var(--mon-border, #d8dce6);
+.photo-drop:hover { border-color: var(--gold); background: rgba(255, 255, 255, 0.06); }
+.photo-drop.is-busy { opacity: 0.6; pointer-events: none; }
+.photo-drop-input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.photo-drop-thumb {
+  flex: 0 0 auto; width: 64px; height: 48px; border-radius: 6px;
+  object-fit: cover; display: flex; align-items: center; justify-content: center;
 }
-.draft-photo-empty {
-  width: 64px;
-  height: 46px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 6px;
-  border: 1px dashed var(--mon-border, #d8dce6);
-  font-size: 11px;
-  color: var(--mon-muted, #676879);
+.photo-drop-thumb--empty { background: rgba(255, 255, 255, 0.06); color: #9ca3af; }
+.photo-drop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.photo-drop-text strong { color: var(--gold); font-size: 13px; font-weight: 600; }
+.photo-drop-text small { color: #9ca3af; font-size: 11px; }
+.photo-drop-remove {
+  flex: 0 0 auto; background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.15); color: #fff;
+  padding: 6px 10px; border-radius: 6px; font-size: 12px; cursor: pointer;
 }
-.draft-photo-btn {
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-}
-.draft-photo-btn.disabled {
-  opacity: 0.6;
-  pointer-events: none;
-}
+.photo-drop-remove:hover { border-color: var(--gold); color: var(--gold); }
