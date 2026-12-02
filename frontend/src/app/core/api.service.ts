@@ -426,6 +426,7 @@ export class CrmService {
     items?: { label: string; name?: string; price: number; op: 'add' | 'subtract' }[];
     downPayment?: number;
     termMonths?: number;
+    serviceImageUrl?: string | null;
   }) {
     return this.http.post(`${this.base}/quotes/adhoc-pdf`, data, { responseType: 'blob' });
   }

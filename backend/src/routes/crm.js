@@ -2748,6 +2748,7 @@ router.post('/quotes/adhoc-pdf', async (req, res) => {
       items,
       downPayment,
       termMonths,
+      serviceImageUrl,
     } = req.body || {};
 
     const name = String(clientName || '').trim();
@@ -2814,6 +2815,7 @@ router.post('/quotes/adhoc-pdf', async (req, res) => {
     };
     const quote = {
       id: `adhoc-${folio}`,
+      service_image_url: typeof serviceImageUrl === 'string' && serviceImageUrl.trim() ? serviceImageUrl.trim() : null,
       created_at: created.toISOString(),
       valid_until: validUntil.toISOString(),
       total: amount,

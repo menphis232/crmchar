@@ -45,6 +45,25 @@
         </div>
 
         <div class="form-group">
+          <label>Foto para la cotización (opcional)</label>
+          <p class="create-hint" style="text-align:left;margin:0 0 6px;">Aparece en pequeño, a la izquierda del nombre del trámite en el PDF.</p>
+          <div class="draft-photo-row">
+            @if (draftServiceImageUrl()) {
+              <img class="draft-photo-thumb" [src]="draftServiceImageUrl()" alt="Foto del trámite">
+            } @else {
+              <div class="draft-photo-empty">Sin foto</div>
+            }
+            <label class="btn btn-ghost-sm draft-photo-btn" [class.disabled]="isUploadingDraftImage()">
+              <input type="file" accept="image/*" style="display:none" (change)="onDraftImageSelected($event)" [disabled]="isUploadingDraftImage()" />
+              {{ isUploadingDraftImage() ? 'Subiendo...' : (draftServiceImageUrl() ? 'Cambiar foto' : 'Subir foto') }}
+            </label>
+            @if (draftServiceImageUrl()) {
+              <button type="button" class="btn-ghost small" (click)="draftServiceImageUrl.set('')">Quitar</button>
+            }
+          </div>
+        </div>
+
+        <div class="form-group">
           <label>Válida (días)</label>
           <input class="form-control" type="number" min="1" max="90" [ngModel]="draftValidDays()" (ngModelChange)="draftValidDays.set(+$event || 7)" />
         </div>

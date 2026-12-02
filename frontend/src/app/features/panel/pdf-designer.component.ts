@@ -124,6 +124,8 @@ export class PdfDesignerComponent implements OnInit {
   draftClientPhone = signal('');
   draftClientEmail = signal('');
   draftTitle = signal('');
+  draftServiceImageUrl = signal('');
+  isUploadingDraftImage = signal(false);
   draftTotal = signal<number | null>(null);
   draftValidDays = signal(7);
   draftDownPayment = signal<number | null>(null);
@@ -301,6 +303,30 @@ export class PdfDesignerComponent implements OnInit {
     this.blocks.set(currentBlocks);
   }
 
+  onDraftImageSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.message.set('Selecciona una imagen (JPG, PNG o WebP).');
+      setTimeout(() => this.message.set(''), 3000);
+      return;
+    }
+    this.isUploadingDraftImage.set(true);
+    this.uploadService.uploadFile(file).subscribe({
+      next: (res) => {
+        this.draftServiceImageUrl.set(res.url);
+        this.isUploadingDraftImage.set(false);
+      },
+      error: (err) => {
+        this.isUploadingDraftImage.set(false);
+        this.message.set(err?.error?.error || 'No se pudo subir la foto.');
+        setTimeout(() => this.message.set(''), 4000);
+      },
+    });
+  }
+
   onPdfLogoSelected(event: Event) {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
@@ -403,6 +429,7 @@ export class PdfDesignerComponent implements OnInit {
       title,
       total,
       validDays: Number(this.draftValidDays()) || 7,
+      serviceImageUrl: this.draftServiceImageUrl() || null,
       includes: this.isGestor() ? includes : undefined,
       requirements: this.isGestor() ? requirements : undefined,
       bonus: this.isGestor() ? bonus : undefined,
