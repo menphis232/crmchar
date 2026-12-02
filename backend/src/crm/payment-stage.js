@@ -17,7 +17,13 @@ function parseStages(stagesJson) {
   if (!stagesJson) return [];
   try {
     const stages = typeof stagesJson === 'string' ? JSON.parse(stagesJson) : stagesJson;
-    return Array.isArray(stages) ? stages : [];
+    if (Array.isArray(stages)) return stages;
+    if (stages && typeof stages === 'object') {
+      // Soporta formato anidado { tramite: [...], venta: [...] }
+      if (Array.isArray(stages.tramite) && stages.tramite.length) return stages.tramite;
+      return Object.values(stages).filter(Array.isArray).flat();
+    }
+    return [];
   } catch {
     return [];
   }
