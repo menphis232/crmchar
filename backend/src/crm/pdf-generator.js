@@ -11,8 +11,11 @@ const TVM_LOGO_PATH = path.join(__dirname, '..', 'assets', 'tvm-logo.png');
 async function loadLogoBuffer(logoUrl) {
   if (!logoUrl) return null;
   if (logoUrl.startsWith('/uploads/')) {
-    const filePath = path.join(uploadDir, path.basename(logoUrl));
-    if (fs.existsSync(filePath)) return fs.readFileSync(filePath);
+    const rel = logoUrl.replace(/^\/uploads\//, '').replace(/\.\./g, '');
+    const fullPath = path.join(uploadDir, rel);
+    if (fs.existsSync(fullPath)) return fs.readFileSync(fullPath);
+    const flatPath = path.join(uploadDir, path.basename(logoUrl));
+    if (fs.existsSync(flatPath)) return fs.readFileSync(flatPath);
     return null;
   }
   try {
@@ -61,24 +64,40 @@ function parseChecklistForPdf(val) {
     .filter((item) => item.text && item.checked);
 }
 
+/** Dibuja un ícono vectorial estilo ✅ (cuadro verde redondeado con palomita blanca). */
+function drawGreenCheckBadge(doc, x, y, size = 10) {
+  doc.save();
+  doc.roundedRect(x, y, size, size, 2.5).fill('#16a34a');
+  doc
+    .moveTo(x + size * 0.22, y + size * 0.54)
+    .lineTo(x + size * 0.43, y + size * 0.74)
+    .lineTo(x + size * 0.79, y + size * 0.28)
+    .lineWidth(1.5)
+    .lineCap('round')
+    .lineJoin('round')
+    .strokeColor('#ffffff')
+    .stroke();
+  doc.restore();
+}
+
 function renderChecklistBlock(doc, title, items, GOLD, BLACK) {
   if (!items.length) return;
   const x = 40;
   const w = 515;
-  if (doc.y > 700) doc.addPage();
+  if (doc.y > 725) doc.addPage();
   const titleY = doc.y;
-  doc.rect(x, titleY + 1, 3, 12).fill(GOLD);
-  doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(10.5).text(title, x + 10, titleY);
-  doc.moveDown(0.5);
+  doc.rect(x, titleY + 1, 3, 11).fill(GOLD);
+  doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(10).text(title, x + 10, titleY);
+  doc.moveDown(0.35);
   doc.font('Helvetica');
   for (const item of items) {
-    if (doc.y > 745) doc.addPage();
+    if (doc.y > 760) doc.addPage();
     const rowY = doc.y;
-    doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(9.5).text('✓', x + 10, rowY);
-    doc.fillColor('#262933').font('Helvetica').fontSize(9.5).text(item.text, x + 24, rowY, { width: w - 28, lineGap: 2 });
-    doc.moveDown(0.25);
+    drawGreenCheckBadge(doc, x + 10, rowY + 0.5, 9.5);
+    doc.fillColor('#262933').font('Helvetica').fontSize(9).text(item.text, x + 25, rowY, { width: w - 30, lineGap: 1.5 });
+    doc.moveDown(0.2);
   }
-  doc.moveDown(0.65);
+  doc.moveDown(0.45);
 }
 
 /** Busca la foto del servicio (por gestor_service_id o coincidencia de título). */
@@ -519,13 +538,14 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
     },
 
     footer: async () => {
-      doc.moveDown(2);
-      const footerY = Math.max(doc.y, 700);
-      doc.fontSize(8).fillColor(GRAY).text(
+      const y = Math.max(doc.y + 8, 765);
+      if (y > 790) return;
+      doc.moveTo(40, y - 6).lineTo(555, y - 6).strokeColor('#e5e7eb').lineWidth(0.75).stroke();
+      doc.font('Helvetica').fontSize(7.5).fillColor(GRAY).text(
         footerText,
-        50,
-        footerY,
-        { align: 'center', width: 500 }
+        40,
+        y,
+        { align: 'center', width: 515 },
       );
     }
   };
