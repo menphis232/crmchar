@@ -1678,6 +1678,66 @@
   }
 }
 
+/* Cobro en línea (etapa de pago) */
+.client-pay-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+}
+
+.client-pay-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.client-pay-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--mon-muted);
+}
+
+.client-pay-amount {
+  font-size: 18px;
+  color: var(--mon-text);
+}
+
+.client-pay-info p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mon-muted);
+}
+
+.client-pay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.client-pay-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+@media (max-width: 640px) {
+  .client-pay-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .client-pay-btn {
+    justify-content: center;
+  }
+}
+
 .client-deal-badges {
   display: flex;
   flex-wrap: wrap;

@@ -65,6 +65,7 @@ import {
   LucideShare2,
   LucidePlay,
   LucideBell,
+  LucideCreditCard,
 } from '@lucide/angular';
 
 interface PaginatedDeals {
@@ -105,7 +106,7 @@ type TeamMember = {
     LucideMessageCircle, LucideFileText, LucidePaperclip, LucideKeyRound, LucideUser, LucideReceipt, LucideDownload, LucideEye,
     LucideSearch, LucideChevronLeft, LucideChevronRight, LucideChevronDown, LucideUpload, LucideTrash2, LucidePencil, LucidePlus,
     LucideFolderOpen, LucideLoader, LucideBriefcase, LucideStore,
-    LucideBookOpen, LucideHeart, LucideShare2, LucidePlay, LucideBell,
+    LucideBookOpen, LucideHeart, LucideShare2, LucidePlay, LucideBell, LucideCreditCard,
   ],
   templateUrl: './panel-cliente.component.html',
   styleUrls: ['../panel/panel-dashboard.css', '../panel/panel-dark-theme.css', '../panel/panel-datta.css', './panel-cliente.component.css'],
@@ -266,6 +267,7 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
   invoicesLoading = signal(false);
   downloadingInvoiceId = signal<string | null>(null);
   viewingInvoiceId = signal<string | null>(null);
+  payingDealId = signal<string | null>(null);
   uploadingDocType = signal<string | null>(null);
   walletPickerFor = signal<string | null>(null);
 
@@ -1626,6 +1628,26 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
 
   isPaid(deal: any): boolean {
     return deal?.payment_status === 'paid';
+  }
+
+  /** Cobro en línea: el cliente paga desde su panel cuando el trámite está en etapa de pago. */
+  payDealOnline(deal: any) {
+    const dealId = deal?.id;
+    if (!dealId || this.payingDealId()) return;
+    this.payingDealId.set(dealId);
+    this.http.post<{ token: string; amount: number }>(
+      `${environment.apiUrl}/client/deals/${dealId}/payment-link`,
+      {},
+    ).subscribe({
+      next: res => {
+        this.payingDealId.set(null);
+        void this.router.navigate(['/pay/mp', res.token]);
+      },
+      error: err => {
+        this.payingDealId.set(null);
+        this.toast.error(err.error?.error || 'No se pudo iniciar el pago.', 'Error');
+      },
+    });
   }
 
   sendMessage() {

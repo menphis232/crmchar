@@ -31,6 +31,12 @@ import {
   vehicleLabelFromRow,
 } from '../crm/helpers.js';
 import { clientContactPredicate, clientVehiclePredicate } from '../crm/client-match.js';
+import { isPaymentStageId } from '../crm/payment-stage.js';
+import {
+  createPaymentLinkToken,
+  isPaymentTokenExpired,
+  paymentExpirySql,
+} from '../services/mp-payment-security.js';
 import { normalizeMxPhone } from '../utils/phone.js';
 import {
   bannerToClientDto,
@@ -119,6 +125,8 @@ const DEALS_SELECT = `
          d.payment_status, d.vehicle_id,
          gs.required_documents, gs.image_url as service_image_url,
          u.role as owner_role, u.crm_stages,
+         (u.mp_public_key IS NOT NULL AND u.mp_public_key <> ''
+           AND u.mp_access_token IS NOT NULL AND u.mp_access_token <> '') AS mp_configured,
          di.id as invoice_id, di.invoice_number, di.pdf_url as invoice_pdf_url,
          di.amount as invoice_amount, di.created_at as invoice_date,
          ${DEAL_VEHICLE_SELECT}
@@ -144,6 +152,14 @@ function mapDealRow(d) {
   }
   d.pipeline_stages = pipelineStagesForUser(d.owner_role || 'gestor', d.crm_stages);
   d.is_closed = isDealClosed(d);
+  // Cobro en línea desde el panel del cliente: solo en etapa de pago, sin pagar y con MP configurado
+  d.is_payment_stage = isPaymentStageId(d.stage, d.crm_stages);
+  d.can_pay_online = !!d.mp_configured
+    && d.is_payment_stage
+    && !d.is_closed
+    && d.payment_status !== 'paid'
+    && Number(d.price) > 0;
+  delete d.mp_configured;
   d.vehicle_id = d.vehicle_id || null;
   d.vehicle_plate = d.vehicle_plate || null;
   d.vehicle_make = d.vehicle_make || null;
@@ -372,6 +388,55 @@ router.get('/deals/:id/invoice', authRequired, requireRole('cliente'), async (re
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Error al obtener factura' });
+  }
+});
+
+// Cobro en línea: el cliente inicia su pago desde su panel (sin link del gestor)
+// POST /api/client/deals/:id/payment-link → { token, amount }
+router.post('/deals/:id/payment-link', authRequired, requireRole('cliente'), async (req, res) => {
+  try {
+    if (!await clientOwnsDeal(req.user, req.params.id)) {
+      return res.status(404).json({ error: 'Trámite no encontrado' });
+    }
+    const deal = await get(
+      `SELECT d.id, d.stage, d.estimated_value, d.payment_status,
+              d.mp_payment_token, d.mp_payment_expires_at,
+              u.crm_stages, u.mp_public_key, u.mp_access_token
+       FROM crm_deals d
+       JOIN users u ON u.id = d.user_id
+       WHERE d.id = ?`,
+      [req.params.id],
+    );
+    if (!deal) return res.status(404).json({ error: 'Trámite no encontrado' });
+    if (deal.payment_status === 'paid') {
+      return res.status(409).json({ error: 'Este trámite ya está pagado.' });
+    }
+    if (!isPaymentStageId(deal.stage, deal.crm_stages)) {
+      return res.status(400).json({ error: 'Este trámite aún no está en etapa de pago.' });
+    }
+    if (!(Number(deal.estimated_value) > 0)) {
+      return res.status(400).json({ error: 'Este trámite no tiene un valor válido para cobrar.' });
+    }
+    if (!deal.mp_public_key || !deal.mp_access_token) {
+      return res.status(400).json({
+        error: 'Tu consultoría aún no tiene activado el cobro en línea. Escríbele por el chat.',
+      });
+    }
+
+    // Reutiliza el link vigente para no invalidar el que ya tenga el cliente
+    let token = deal.mp_payment_token;
+    if (!token || isPaymentTokenExpired(deal.mp_payment_expires_at)) {
+      token = createPaymentLinkToken();
+      await run(
+        `UPDATE crm_deals SET mp_payment_token = ?, mp_payment_expires_at = ${paymentExpirySql()} WHERE id = ?`,
+        [token, deal.id],
+      );
+    }
+
+    res.json({ token, amount: Number(deal.estimated_value) });
+  } catch (err) {
+    console.error('client payment-link error:', err);
+    res.status(500).json({ error: 'No se pudo iniciar el pago. Intenta de nuevo.' });
   }
 });
 

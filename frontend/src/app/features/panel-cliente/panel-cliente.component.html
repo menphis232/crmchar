@@ -1504,6 +1504,25 @@
       </div>
     </div>
 
+    @if (selectedDeal().can_pay_online) {
+      <div class="client-pay-card dash-card">
+        <div class="client-pay-info">
+          <span class="client-pay-eyebrow">Etapa de pago</span>
+          <strong class="client-pay-amount">
+            Total a pagar: {{ selectedDeal().price | currency:'MXN':'symbol-narrow':'1.2-2' }}
+          </strong>
+          <p>Paga aquí mismo con tarjeta. No necesitas que te envíen ningún link.</p>
+        </div>
+        <button type="button"
+                class="btn-copy client-pay-btn"
+                [disabled]="payingDealId() === selectedDeal().id"
+                (click)="payDealOnline(selectedDeal())">
+          <svg lucideCreditCard [size]="16" aria-hidden="true"></svg>
+          {{ payingDealId() === selectedDeal().id ? 'Abriendo pago...' : 'Pagar ahora' }}
+        </button>
+      </div>
+    }
+
     <div class="client-detail-body dash-card">
       <div class="client-tabs">
         <button type="button" class="client-tab client-tab-with-icon" [class.active]="dealTab() === 'chat'" (click)="dealTab.set('chat')">
