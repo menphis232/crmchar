@@ -540,6 +540,21 @@
                   <label>Trámite</label>
                   <input type="text" [(ngModel)]="quoteDealTitle" placeholder="Tipo de trámite">
                 </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                  <label>Foto del trámite en el PDF (opcional)</label>
+                  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                    @if (quoteServiceImageUrl) {
+                      <img [src]="quoteServiceImageUrl" alt="Foto del trámite" style="width:64px;height:46px;object-fit:cover;border-radius:6px;border:1px solid var(--mon-border,#d8dce6);">
+                    }
+                    <label class="deal-outline-btn" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;margin:0;">
+                      <input type="file" accept="image/*" style="display:none" (change)="onQuoteImageSelected($event)" [disabled]="uploadingQuoteImage()">
+                      {{ uploadingQuoteImage() ? 'Subiendo...' : (quoteServiceImageUrl ? 'Cambiar foto' : 'Subir foto') }}
+                    </label>
+                    @if (quoteServiceImageUrl) {
+                      <button type="button" class="btn-ghost small" (click)="quoteServiceImageUrl = ''">Quitar</button>
+                    }
+                  </div>
+                </div>
               </div>
 
               <div class="quote-amounts-block" style="margin-bottom: 14px;">

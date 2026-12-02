@@ -1441,6 +1441,8 @@ export class CrmDealPanelComponent implements OnDestroy {
   quoteClientPhone = '';
   quoteDealTitle = '';
   quoteValidUntil = '';
+  quoteServiceImageUrl = '';
+  uploadingQuoteImage = signal(false);
   quoteHonorarios = 0;
   quoteAmountLines: QuoteAmountLine[] = [];
   quoteIncludes: QuoteCheckItem[] = [];
@@ -1704,6 +1706,7 @@ export class CrmDealPanelComponent implements OnDestroy {
           const q = quotes[0];
           this.quoteId = q.id;
           this.quoteValidUntil = this.toDateInput(q.valid_until);
+          this.quoteServiceImageUrl = q.serviceImageUrl || q.service_image_url || '';
           resetChecklistSeq();
           this.quoteIncludes = checklistFromApi(q.includes_list);
           this.quoteRequirements = checklistFromApi(q.requirements_list);
@@ -1754,6 +1757,7 @@ export class CrmDealPanelComponent implements OnDestroy {
   private initQuoteFormFromDeal(d: CrmDeal, dealId?: string, skipBootstrap = false) {
     this.quoteId = null;
     this.quoteValidUntil = this.defaultValidUntil();
+    this.quoteServiceImageUrl = '';
     resetChecklistSeq();
     resetAmountSeq();
     this.quoteIncludes = [];
@@ -1830,6 +1834,7 @@ export class CrmDealPanelComponent implements OnDestroy {
       total,
       validUntil: this.toValidUntilDatetime(this.quoteValidUntil),
       dealTitle: this.quoteDealTitle.trim() || undefined,
+      serviceImageUrl: this.quoteServiceImageUrl.trim() || null,
       clientName: this.quoteClientName.trim() || undefined,
       clientEmail: this.quoteClientEmail.trim() || undefined,
       clientPhone: this.quoteClientPhone.trim() || undefined,
@@ -1838,6 +1843,29 @@ export class CrmDealPanelComponent implements OnDestroy {
       requirementsList: checklistToPayload(this.quoteRequirements),
       bonusList: checklistToPayload(this.quoteBonus),
     };
+  }
+
+  onQuoteImageSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      this.toast.error('Selecciona una imagen (JPG, PNG o WebP).', 'Formato no válido');
+      return;
+    }
+    this.uploadingQuoteImage.set(true);
+    this.uploadService.uploadImage(file).subscribe({
+      next: (res) => {
+        this.quoteServiceImageUrl = res.url;
+        this.uploadingQuoteImage.set(false);
+        this.toast.success('Foto agregada a la cotización. Guarda para aplicarla al PDF.');
+      },
+      error: () => {
+        this.uploadingQuoteImage.set(false);
+        this.toast.error('No se pudo subir la foto.');
+      },
+    });
   }
 
   saveQuote() {

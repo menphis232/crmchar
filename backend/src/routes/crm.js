@@ -2442,6 +2442,7 @@ function parseQuoteRow(r) {
     includes_list: parseChecklist(r.includes_list),
     requirements_list: parseChecklist(r.requirements_list),
     bonus_list: parseChecklist(r.bonus_list),
+    serviceImageUrl: r.service_image_url || null,
   };
 }
 
@@ -2616,8 +2617,8 @@ router.post('/deals/:id/quotes', async (req, res) => {
     const vUntil = validUntil || new Date(Date.now() + 15 * 86400000).toISOString().slice(0,19).replace('T', ' ');
 
     await run(`
-      INSERT INTO crm_quotes (id, deal_id, user_id, items, total, valid_until, status, includes_list, requirements_list, bonus_list)
-      VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?)
+      INSERT INTO crm_quotes (id, deal_id, user_id, items, total, valid_until, status, includes_list, requirements_list, bonus_list, service_image_url)
+      VALUES (?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?)
     `, [
       quoteId,
       req.params.id,
@@ -2628,6 +2629,7 @@ router.post('/deals/:id/quotes', async (req, res) => {
       JSON.stringify(includesList || []),
       JSON.stringify(requirementsList || []),
       JSON.stringify(bonusList || []),
+      req.body?.serviceImageUrl || null,
     ]);
 
     if (includesList || requirementsList || bonusList) {
@@ -2666,6 +2668,7 @@ router.patch('/quotes/:id', async (req, res) => {
       includesList,
       requirementsList,
       bonusList,
+      serviceImageUrl,
     } = req.body;
 
     await syncQuoteDealAndContact(quote.deal_id, uid, {
@@ -2704,6 +2707,10 @@ router.patch('/quotes/:id', async (req, res) => {
     if (bonusList !== undefined) {
       sets.push('bonus_list = ?');
       params.push(JSON.stringify(bonusList));
+    }
+    if (serviceImageUrl !== undefined) {
+      sets.push('service_image_url = ?');
+      params.push(serviceImageUrl || null);
     }
     params.push(req.params.id, uid);
     await run(`UPDATE crm_quotes SET ${sets.join(', ')} WHERE id = ? AND user_id = ?`, params);

@@ -397,7 +397,7 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       }
 
       const hasImg = !!svcImgBuf;
-      const boxH = hasImg ? 82 : 54;
+      const boxH = hasImg ? 56 : 48;
 
       doc.save();
       doc.roundedRect(boxX, boxY, boxW, boxH, 8).fillAndStroke('#ffffff', '#e5e7eb');
@@ -407,20 +407,21 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       let textX = boxX + 16;
       if (hasImg) {
         try {
-          drawRoundedImageCover(doc, svcImgBuf, boxX + 14, boxY + 9, 86, 64, 6);
-          textX = boxX + 112;
+          // Foto pequeña en horizontal junto al nombre del trámite
+          drawRoundedImageCover(doc, svcImgBuf, boxX + 12, boxY + 8, 56, 40, 6);
+          textX = boxX + 78;
         } catch {
           // Si falla la decodificación de la imagen, continúa sin romper el PDF
         }
       }
 
-      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(8.5).text('TRÁMITE COTIZADO', textX, boxY + (hasImg ? 16 : 11));
-      doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(13).text(deal.title || 'Trámite vehicular', textX, boxY + (hasImg ? 32 : 26), {
-        width: boxW - (textX - boxX) - 16,
+      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(8).text('TRÁMITE COTIZADO', textX, boxY + 11);
+      doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(12).text(deal.title || 'Trámite vehicular', textX, boxY + 23, {
+        width: boxW - (textX - boxX) - 14,
       });
 
       doc.font('Helvetica');
-      doc.y = boxY + boxH + 16;
+      doc.y = boxY + boxH + 12;
     },
 
     includes: async () => {
