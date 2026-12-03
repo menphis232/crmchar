@@ -146,7 +146,8 @@ async function resolveServiceImageBuffer(deal, quote, orgUser) {
  * - aplana transparencia sobre blanco (PNG con alfa o gamma),
  * - ajusta la imagen COMPLETA dentro de la caja 56x40 pt (sin recortar títulos ni sujetos),
  *   con relleno blanco donde haga falta,
- * - exporta JPEG nítido a 6 px por punto para que no se vea borroso.
+ * - reduce (nunca agranda) a ~2.5x el tamaño que se ve en el PDF con filtro Lanczos,
+ *   así el visor no hace aliasing (granulado) al mostrarla pequeña.
  */
 async function normalizeServiceImage(buf) {
   if (!buf) return null;
@@ -155,8 +156,15 @@ async function normalizeServiceImage(buf) {
       .rotate()
       .flatten({ background: '#ffffff' })
       .toColourspace('srgb')
-      .resize({ width: 336, height: 240, fit: 'contain', background: '#ffffff' })
-      .jpeg({ quality: 92, progressive: false, chromaSubsampling: '4:4:4' })
+      .resize({
+        width: 180,
+        height: 128,
+        fit: 'contain',
+        background: '#ffffff',
+        withoutEnlargement: true,
+        kernel: 'lanczos3',
+      })
+      .jpeg({ quality: 90 })
       .toBuffer();
   } catch {
     return null;
