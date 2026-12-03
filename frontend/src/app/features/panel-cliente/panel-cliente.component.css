@@ -1982,6 +1982,42 @@
   flex-shrink: 0;
 }
 
+/* Comprobantes en móvil: la info ocupa todo el ancho y montos/botones van debajo */
+@media (max-width: 640px) {
+  .client-invoice-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px;
+  }
+
+  .client-invoice-row-main {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .client-invoice-row-main strong,
+  .client-invoice-row-main span:not(.client-invoice-meta) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+  }
+
+  .client-invoice-row-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 10px;
+  }
+
+  .client-invoice-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
 /* Search, pagination, historial, wallet */
 .client-search-bar {
   display: flex;
