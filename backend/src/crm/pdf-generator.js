@@ -9,19 +9,38 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.join(__dirname, '..', '..', 'uploads');
 const TVM_LOGO_PATH = path.join(__dirname, '..', 'assets', 'tvm-logo.png');
 
+/**
+ * PDFKit 0.19 detecta mal el espacio de color de los JPEG (lee el ID del componente
+ * en vez del número de componentes) y los marca como escala de grises: se ven en
+ * blanco y negro. Convertimos todas las imágenes a PNG sRGB antes de incrustarlas.
+ */
+async function toPdfPng(buf, maxSize = 400) {
+  if (!buf) return null;
+  try {
+    return await sharp(buf)
+      .rotate()
+      .toColourspace('srgb')
+      .resize({ width: maxSize, height: maxSize, fit: 'inside', withoutEnlargement: true, kernel: 'lanczos3' })
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+  } catch {
+    return buf;
+  }
+}
+
 async function loadLogoBuffer(logoUrl) {
   if (!logoUrl) return null;
   if (logoUrl.startsWith('/uploads/')) {
     const rel = logoUrl.replace(/^\/uploads\//, '').replace(/\.\./g, '');
     const fullPath = path.join(uploadDir, rel);
-    if (fs.existsSync(fullPath)) return fs.readFileSync(fullPath);
+    if (fs.existsSync(fullPath)) return toPdfPng(fs.readFileSync(fullPath));
     const flatPath = path.join(uploadDir, path.basename(logoUrl));
-    if (fs.existsSync(flatPath)) return fs.readFileSync(flatPath);
+    if (fs.existsSync(flatPath)) return toPdfPng(fs.readFileSync(flatPath));
     return null;
   }
   try {
     const response = await fetch(logoUrl);
-    if (response.ok) return Buffer.from(await response.arrayBuffer());
+    if (response.ok) return toPdfPng(Buffer.from(await response.arrayBuffer()));
   } catch {
     return null;
   }
@@ -164,7 +183,7 @@ async function normalizeServiceImage(buf) {
         withoutEnlargement: true,
         kernel: 'lanczos3',
       })
-      .jpeg({ quality: 90 })
+      .png({ compressionLevel: 9 })
       .toBuffer();
   } catch {
     return null;
