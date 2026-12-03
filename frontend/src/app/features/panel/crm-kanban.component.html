@@ -15,6 +15,13 @@
   <svg lucideChevronRight [size]="14" aria-hidden="true"></svg>
 </p>
 
+@if (stuckPaidDeals().length) {
+  <div class="kanban-stuck-banner">
+    <span><strong>{{ stuckPaidDeals().length }}</strong> trato(s) ya pagado(s) siguen en la etapa de pago.</span>
+    <button type="button" class="kanban-stuck-btn" (click)="openStuckModal()">Revisar y mover</button>
+  </div>
+}
+
 <div class="kanban-board">
   @for (stage of localStages(); track stage.id; let idx = $index) {
     <div
@@ -118,6 +125,10 @@
               </div>
             </div>
 
+            @if (deal.paymentStatus === 'paid') {
+              <span class="kanban-paid-pill">Pagado</span>
+            }
+
             @if (deal.vehicleLabel || deal.vehiclePlate) {
               <span class="kanban-vehicle" title="Vehículo del trámite">{{ deal.vehicleLabel || deal.vehiclePlate }}</span>
             }
@@ -208,6 +219,39 @@
     </div>
   }
 </div>
+
+<!-- ── Tratos pagados atorados en etapa de pago ── -->
+@if (showStuck()) {
+  <div class="add-col-overlay" (click)="closeStuckModal()">
+    <div class="add-col-modal stuck-modal" (click)="$event.stopPropagation()">
+      <h3>Tratos pagados en etapa de pago</h3>
+      <p>Estos tratos ya están pagados pero siguen en la etapa de pago. Desmarca los que no quieras mover.</p>
+      <div class="stuck-list">
+        @for (d of stuckPaidDeals(); track d.id) {
+          <label class="stuck-row">
+            <input type="checkbox" [checked]="stuckSelected().has(d.id)" (change)="toggleStuck(d.id)" />
+            <span><strong>{{ d.title }}</strong>@if (d.contact?.name) { · {{ d.contact?.name }}}</span>
+          </label>
+        }
+      </div>
+      <label class="stuck-target-label">
+        Mover a
+        <select class="add-col-input" (change)="stuckTarget.set($any($event.target).value)">
+          <option value="" [selected]="!stuckTarget()">Elige una etapa</option>
+          @for (s of stuckTargetStages(); track s.id) {
+            <option [value]="s.id">{{ cleanLabel(s.label) }}</option>
+          }
+        </select>
+      </label>
+      <div class="add-col-actions">
+        <button type="button" class="btn-add-col-cancel" (click)="closeStuckModal()">Cancelar</button>
+        <button type="button" class="btn-add-col-confirm" (click)="moveStuckSelected()" [disabled]="!stuckTarget() || !stuckSelected().size">
+          Mover {{ stuckSelected().size }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- ── Add column modal ── -->
 @if (showAddCol()) {

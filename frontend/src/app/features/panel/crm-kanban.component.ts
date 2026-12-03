@@ -1,4 +1,4 @@
-import { Component, input, output, signal, PLATFORM_ID, inject, effect, ElementRef, viewChildren } from '@angular/core';
+import { Component, input, output, signal, computed, PLATFORM_ID, inject, effect, ElementRef, viewChildren } from '@angular/core';
 import { isPlatformBrowser, DecimalPipe } from '@angular/common';
 import {
   LucideBanknote,
@@ -399,6 +399,62 @@ export interface KanbanStage extends CrmStageConfig {}
       font-family: Figtree, system-ui, sans-serif !important;
     }
     .kanban-stage-select option { background: #fff; }
+
+    .kanban-paid-pill {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #00c875;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .kanban-stuck-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 0 12px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.12);
+      font-size: 13px;
+    }
+    .kanban-stuck-btn {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border: none;
+      border-radius: 6px;
+      background: #f59e0b;
+      color: #111;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .stuck-modal { max-width: 520px; }
+    .stuck-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 320px;
+      overflow-y: auto;
+      margin: 10px 0;
+    }
+    .stuck-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .stuck-target-label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+    }
   `],
 })
 export class CrmKanbanComponent {
@@ -426,6 +482,53 @@ export class CrmKanbanComponent {
   // ── add column modal ──
   showAddCol   = signal(false);
   newColLabel  = signal('');
+
+  // ── tratos ya pagados que siguen en la etapa de pago ──
+  showStuck     = signal(false);
+  stuckSelected = signal<Set<string>>(new Set());
+  stuckTarget   = signal('');
+
+  stuckPaidDeals = computed(() => {
+    const stages = this.localStages();
+    return this.deals().filter(d => d.paymentStatus === 'paid' && isPaymentStage(d.stage, stages));
+  });
+
+  /** Solo etapas posteriores a la última etapa de pago (no retroceder un trato pagado). */
+  stuckTargetStages = computed(() => {
+    const stages = this.localStages();
+    let lastPayIdx = -1;
+    stages.forEach((s, i) => { if (isPaymentStage(s.id, stages)) lastPayIdx = i; });
+    return stages.filter((s, i) => i > lastPayIdx && !this.isLostCol(s));
+  });
+
+  openStuckModal() {
+    this.stuckSelected.set(new Set(this.stuckPaidDeals().map(d => d.id)));
+    this.stuckTarget.set('');
+    this.showStuck.set(true);
+  }
+
+  closeStuckModal() {
+    this.showStuck.set(false);
+  }
+
+  toggleStuck(id: string) {
+    const next = new Set(this.stuckSelected());
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    this.stuckSelected.set(next);
+  }
+
+  moveStuckSelected() {
+    const target = this.stuckTarget();
+    if (!target) return;
+    const ids = this.stuckSelected();
+    const deals = this.stuckPaidDeals().filter(d => ids.has(d.id));
+    for (const deal of deals) {
+      this.stageChange.emit({ deal, stage: target });
+    }
+    this.showStuck.set(false);
+    if (deals.length) this.toast.success(`${deals.length} trato(s) movido(s) a la nueva etapa`);
+  }
 
   // ── column drag state ──
   colDraggingId  = signal<string | null>(null);
