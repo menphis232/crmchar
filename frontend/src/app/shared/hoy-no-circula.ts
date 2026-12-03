@@ -149,7 +149,7 @@ export interface CirculationCheck {
 
 /**
  * Hoy No Circula (CDMX / ZM).
- * Entre semana: por dígito. Sábado: solo si se conoce holograma (0 libre, 1 non/par, 2 todos).
+ * Entre semana: por dígito (holograma 0 exento). Sábado: solo si se conoce holograma (0 libre, 1 non/par, 2 todos).
  */
 export function checkCirculationToday(
   plate: string | null | undefined,
@@ -168,6 +168,14 @@ export function checkCirculationToday(
   }
 
   if (cal.weekday !== 'sabado') {
+    // Holograma 0 (dato real de la verificación): exento de la parada por engomado entre semana.
+    if (normalizeHolograma(holograma) === '0') {
+      return {
+        rule,
+        blockedToday: false,
+        reason: `Holograma 0: sin parada por engomado; hoy es ${cal.weekdayLabel}`,
+      };
+    }
     const blocked = rule.weekday === cal.weekday;
     return {
       rule,
