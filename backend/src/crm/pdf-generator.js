@@ -144,7 +144,8 @@ async function resolveServiceImageBuffer(deal, quote, orgUser) {
  * Normaliza la foto del trámite antes de incrustarla en el PDF:
  * - corrige orientación EXIF y convierte a sRGB (evita tonos grises/lavados),
  * - aplana transparencia sobre blanco (PNG con alfa o gamma),
- * - recorta al formato de la caja (56x40 pt) centrando en la zona principal,
+ * - ajusta la imagen COMPLETA dentro de la caja 56x40 pt (sin recortar títulos ni sujetos),
+ *   con relleno blanco donde haga falta,
  * - exporta JPEG nítido a 6 px por punto para que no se vea borroso.
  */
 async function normalizeServiceImage(buf) {
@@ -154,7 +155,7 @@ async function normalizeServiceImage(buf) {
       .rotate()
       .flatten({ background: '#ffffff' })
       .toColourspace('srgb')
-      .resize({ width: 336, height: 240, fit: 'cover', position: 'attention' })
+      .resize({ width: 336, height: 240, fit: 'contain', background: '#ffffff' })
       .jpeg({ quality: 92, progressive: false, chromaSubsampling: '4:4:4' })
       .toBuffer();
   } catch {
