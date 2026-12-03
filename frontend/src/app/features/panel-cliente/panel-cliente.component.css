@@ -586,13 +586,13 @@
   padding: 4px 8px;
   border-radius: 4px;
   background: var(--mon-teal);
-  color: #fff;
+  color: #fff !important;
   white-space: nowrap;
 }
 
 .hnc-simple-status.is-blocked {
   background: var(--mon-red);
-  color: #fff;
+  color: #fff !important;
 }
 
 .hnc-simple-rule {
