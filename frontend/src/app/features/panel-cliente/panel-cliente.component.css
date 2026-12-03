@@ -504,7 +504,12 @@
 
 .hnc-tab-count.is-alert {
   background: var(--mon-red);
-  color: #fff;
+  color: #fff !important;
+}
+
+.hnc-tab-count.is-ok {
+  background: var(--mon-teal);
+  color: #fff !important;
 }
 
 .hnc-tab-empty {

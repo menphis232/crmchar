@@ -197,20 +197,6 @@
           </button>
         </div>
 
-        @if (blockedVehiclesToday().length) {
-          <div class="dash-card hnc-alert-card">
-            @for (item of blockedVehiclesToday(); track item.vehicle.id) {
-              <div class="hnc-alert" [attr.data-color]="item.color || 'none'">
-                <span class="hnc-alert-dot" [class]="'hnc-dot-' + (item.color || 'none')"></span>
-                <div>
-                  <strong>Tu auto {{ item.displayName }} no puede circular hoy</strong>
-                  <p>{{ item.reason }} · Hoy es {{ todayMexicoLabel() }} (hora CDMX)</p>
-                </div>
-              </div>
-            }
-          </div>
-        }
-
         <div class="client-dash-grid">
           <div class="dash-card hnc-card client-dash-panel">
             <div class="client-dash-panel-head client-dash-panel-head--compact">
@@ -249,7 +235,7 @@
                   [attr.aria-selected]="hncTab() === 'allowed'"
                   (click)="hncTab.set('allowed')">
                   <span>Sí circulan</span>
-                  <span class="hnc-tab-count">{{ allowedVehiclesToday().length }}</span>
+                  <span class="hnc-tab-count is-ok">{{ allowedVehiclesToday().length }}</span>
                 </button>
               </div>
 
