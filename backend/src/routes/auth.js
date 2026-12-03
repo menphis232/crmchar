@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { v4 as uuid } from 'uuid';
 import { get, query, run } from '../db.js';
 import { authRequired, signToken } from '../middleware/auth.js';
+import { sanitizeRestrictionDay } from '../crm/circulation-rule.js';
 import Stripe from 'stripe';
 import { sendEmail } from '../utils/mailer.js';
 import { getFrontendBase } from '../utils/frontend-url.js';
@@ -394,7 +395,7 @@ router.post('/forgot-password', async (req, res) => {
 
 router.get('/me', authRequired, async (req, res) => {
   try {
-    const user = await get('SELECT id, email, role, name, avatar_url, parent_id, permissions, status, payment_failed_count, logo_url, pdf_settings, google_analytics_id, stripe_secret_key, stripe_public_key, stripe_price_id, stripe_price_id_gestor, mp_access_token, mp_public_key, page_builder_config, ai_provider, ai_api_key, chatbot_bg_color, chatbot_btn_color, chatbot_text_color, panel_assistant_enabled, panel_assistant_name, panel_assistant_position, panel_assistant_bg_color, panel_assistant_btn_color, panel_assistant_text_color, panel_assistant_font, panel_assistant_prompt, ai_training, chat_ai_auto_reply_enabled, chat_ai_inactivity_minutes, slug, description, phone, profile_type, address, map_embed_url, crm_stages, terms_accepted_at, privacy_accepted_at, last_seen_at, created_at FROM users WHERE id = ?', [req.user.id]);
+    const user = await get('SELECT id, email, role, name, avatar_url, parent_id, permissions, status, payment_failed_count, logo_url, pdf_settings, google_analytics_id, stripe_secret_key, stripe_public_key, stripe_price_id, stripe_price_id_gestor, mp_access_token, mp_public_key, page_builder_config, ai_provider, ai_api_key, chatbot_bg_color, chatbot_btn_color, chatbot_text_color, panel_assistant_enabled, panel_assistant_name, panel_assistant_position, panel_assistant_bg_color, panel_assistant_btn_color, panel_assistant_text_color, panel_assistant_font, panel_assistant_prompt, ai_training, chat_ai_auto_reply_enabled, chat_ai_inactivity_minutes, slug, description, phone, profile_type, address, map_embed_url, crm_stages, terms_accepted_at, privacy_accepted_at, last_seen_at, created_at, circulation_settings FROM users WHERE id = ?', [req.user.id]);
     if (!user) return res.status(404).json({ error: 'Usuario no encontrado' });
 
     user.status = await getOrgSubscriptionStatus(user.id, user.parent_id);
@@ -523,7 +524,7 @@ router.patch('/me', authRequired, async (req, res) => {
       return res.status(403).json({ error: 'No tienes permiso para editar el perfil' });
     }
 
-    const { name, avatar_url, logo_url, pdf_settings, google_analytics_id, stripe_secret_key, stripe_public_key, stripe_price_id, stripe_price_id_gestor, mp_access_token, mp_public_key, page_builder_config, ai_provider, ai_api_key, chatbot_bg_color, chatbot_btn_color, chatbot_text_color, panel_assistant_enabled, panel_assistant_name, panel_assistant_position, panel_assistant_bg_color, panel_assistant_btn_color, panel_assistant_text_color, panel_assistant_font, panel_assistant_prompt, ai_training, chat_ai_auto_reply_enabled, chat_ai_inactivity_minutes, description, phone, profile_type, address, map_embed_url, crm_stages } = req.body;
+    const { name, avatar_url, logo_url, pdf_settings, google_analytics_id, stripe_secret_key, stripe_public_key, stripe_price_id, stripe_price_id_gestor, mp_access_token, mp_public_key, page_builder_config, ai_provider, ai_api_key, chatbot_bg_color, chatbot_btn_color, chatbot_text_color, panel_assistant_enabled, panel_assistant_name, panel_assistant_position, panel_assistant_bg_color, panel_assistant_btn_color, panel_assistant_text_color, panel_assistant_font, panel_assistant_prompt, ai_training, chat_ai_auto_reply_enabled, chat_ai_inactivity_minutes, description, phone, profile_type, address, map_embed_url, crm_stages, circulation_settings } = req.body;
     
     const sets = [];
     const params = [];
@@ -562,6 +563,11 @@ router.patch('/me', authRequired, async (req, res) => {
       const mins = Math.max(5, Math.min(1440, Number(chat_ai_inactivity_minutes) || 30));
       sets.push('chat_ai_inactivity_minutes = ?');
       params.push(mins);
+    }
+    if (circulation_settings !== undefined) {
+      const day = sanitizeRestrictionDay(circulation_settings?.restrictionDay);
+      sets.push('circulation_settings = ?');
+      params.push(day ? JSON.stringify({ restrictionDay: day }) : null);
     }
     if (description !== undefined) { sets.push('description = ?'); params.push(description || null); }
     if (phone !== undefined) {

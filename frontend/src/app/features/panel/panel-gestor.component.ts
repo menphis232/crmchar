@@ -26,6 +26,7 @@ import { VehicleCatalogManagerComponent } from './vehicle-catalog-manager.compon
 import { FinancesComponent } from './finances.component';
 import { PageBuilderComponent } from './page-builder.component';
 import { ToastService } from '../../core/toast.service';
+import { RESTRICTION_DAY_OPTIONS } from '../../shared/hoy-no-circula';
 import { SocketService } from '../../core/socket.service';
 import { PanelColorPaletteComponent } from '../../shared/panel-color-palette.component';
 import { ColorPaletteFieldDef } from '../../shared/theme-colors';
@@ -994,6 +995,28 @@ export class PanelGestorComponent implements OnInit, OnDestroy {
         this.toast.error('No se pudo mover la tarjeta');
         this.loadDeals();
       },
+    });
+  }
+
+  circulationDayOptions = RESTRICTION_DAY_OPTIONS;
+
+  /** Día de restricción guardado en la cuenta del gestor ('' = calendario oficial por placa). */
+  circulationDayValue(): string {
+    const raw = (this.auth.user() as unknown as { circulation_settings?: unknown } | null)?.circulation_settings;
+    let settings: unknown = raw;
+    if (typeof raw === 'string') {
+      try { settings = JSON.parse(raw); } catch { settings = null; }
+    }
+    return (settings as { restrictionDay?: string } | null)?.restrictionDay || '';
+  }
+
+  saveCirculationDay(value: string) {
+    const label = RESTRICTION_DAY_OPTIONS.find((o) => o.key === value)?.label;
+    this.auth.updateMe({ circulation_settings: { restrictionDay: value || null } }).subscribe({
+      next: () => this.toast.success(label
+        ? `Día de restricción guardado: ${label}`
+        : 'Usando el calendario oficial por placa'),
+      error: () => this.toast.error('No se pudo guardar el día de restricción'),
     });
   }
 

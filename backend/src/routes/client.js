@@ -31,6 +31,7 @@ import {
   vehicleLabelFromRow,
 } from '../crm/helpers.js';
 import { clientContactPredicate, clientVehiclePredicate } from '../crm/client-match.js';
+import { restrictionDayFromSettings } from '../crm/circulation-rule.js';
 import { isPaymentStageId } from '../crm/payment-stage.js';
 import {
   createPaymentLinkToken,
@@ -743,7 +744,10 @@ function dedupeVehiclesByPlate(rows) {
     const key = String(row.plate || '').toUpperCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push(vehicleRowWithVerification(row));
+    out.push({
+      ...vehicleRowWithVerification(row),
+      circulationRestrictionDay: restrictionDayFromSettings(row.owner_circulation_settings),
+    });
   }
   return out;
 }
@@ -776,8 +780,10 @@ async function vehiclesWithDocuments(user, filters = {}) {
   }
 
   const rows = await query(
-    `SELECT cv.* FROM contact_vehicles cv
+    `SELECT cv.*, ow.circulation_settings AS owner_circulation_settings
+     FROM contact_vehicles cv
      JOIN contacts c ON c.id = cv.contact_id
+     LEFT JOIN users ow ON ow.id = c.user_id
      WHERE ${where.join(' AND ')}
      ORDER BY cv.updated_at DESC, cv.created_at DESC`,
     params,

@@ -109,6 +109,38 @@ function normalizeHolograma(h: Holograma): '0' | '1' | '2' | null {
   return null;
 }
 
+/** Días de restricción que puede elegir el gestor para todos sus clientes. */
+export const RESTRICTION_DAY_OPTIONS: { key: string; label: string }[] = [
+  { key: 'lunes', label: 'Lunes' },
+  { key: 'martes', label: 'Martes' },
+  { key: 'miercoles', label: 'Miércoles' },
+  { key: 'jueves', label: 'Jueves' },
+  { key: 'viernes', label: 'Viernes' },
+  { key: 'sabado', label: 'Sábado' },
+  { key: 'domingo', label: 'Domingo' },
+];
+
+/**
+ * Regla configurada por el gestor: el día elegido es el de restricción para todos sus vehículos.
+ * Reemplaza el calendario por engomado/holograma.
+ */
+export function checkCirculationWithRestrictionDay(
+  restrictionDay: string,
+  now = new Date(),
+): CirculationCheck {
+  const option = RESTRICTION_DAY_OPTIONS.find((o) => o.key === restrictionDay);
+  const dayLabel = option?.label || restrictionDay;
+  const cal = getMexicoCityCalendar(now);
+  const blocked = cal.weekday === restrictionDay;
+  return {
+    rule: null,
+    blockedToday: blocked,
+    reason: blocked
+      ? `Hoy no circula: tu gestor configuró el día de restricción (${dayLabel})`
+      : `Tu día de restricción es el ${dayLabel}`,
+  };
+}
+
 export interface CirculationCheck {
   rule: PlateCirculationRule | null;
   blockedToday: boolean;

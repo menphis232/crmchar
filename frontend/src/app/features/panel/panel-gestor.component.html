@@ -895,6 +895,20 @@
     <!-- ── PERFIL ── -->
     @if (tab() === 'perfil' && hasPerm('perfil') && profile(); as p) {
       <div class="dash-card">
+        <h2 class="card-title">Día de restricción de circulación</h2>
+        <p class="card-desc">Elige el día en que <strong>no deben circular</strong> los vehículos de tus clientes. Se aplica a todos los vehículos que tienen registrados en tu cuenta. Si lo dejas en "Calendario oficial", se usa el día por placa y holograma.</p>
+        <div class="form-group" style="max-width:320px;">
+          <label>Día de restricción</label>
+          <select class="form-control" [value]="circulationDayValue()" (change)="saveCirculationDay($any($event.target).value)">
+            <option value="">Calendario oficial (por placa)</option>
+            @for (opt of circulationDayOptions; track opt.key) {
+              <option [value]="opt.key">{{ opt.label }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="dash-card">
         <h2 class="card-title">Mi Perfil Público</h2>
         <p class="card-desc">Personaliza la información que los clientes verán en tu ficha pública y en tus cotizaciones PDF.</p>
 

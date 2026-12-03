@@ -490,6 +490,8 @@ export interface CrmContactVehicle {
   contactId: string;
   plate: string;
   circulationCardName?: string | null;
+  /** Día de restricción configurado por el gestor dueño del contacto (vista de cliente). */
+  circulationRestrictionDay?: string | null;
   make?: string;
   model?: string;
   year?: number | null;

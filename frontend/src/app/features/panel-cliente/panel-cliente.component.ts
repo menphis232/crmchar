@@ -24,6 +24,7 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
 import { ClientPromoBannerDto, CrmContactVehicle, CrmContactVehicleDocument, KnowledgePost } from '../../models';
 import {
   checkCirculationToday,
+  checkCirculationWithRestrictionDay,
   getMexicoCityCalendar,
   ruleForPlate,
   vehicleDisplayName,
@@ -413,7 +414,9 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
   vehicleCirculation = computed(() => {
     return this.vehicles().map(v => {
       const rule = ruleForPlate(v.plate);
-      const check = checkCirculationToday(v.plate, v.verificationHologram);
+      const check = v.circulationRestrictionDay
+        ? checkCirculationWithRestrictionDay(v.circulationRestrictionDay)
+        : checkCirculationToday(v.plate, v.verificationHologram);
       return {
         vehicle: v,
         displayName: vehicleDisplayName(v),
