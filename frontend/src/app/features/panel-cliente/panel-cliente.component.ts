@@ -433,6 +433,11 @@ export class PanelClienteComponent implements OnInit, OnDestroy {
   });
 
   blockedVehiclesToday = computed(() => this.vehicleCirculation().filter(x => x.blockedToday));
+  allowedVehiclesToday = computed(() => this.vehicleCirculation().filter(x => !x.blockedToday));
+  hncTab = signal<'blocked' | 'allowed'>('blocked');
+  visibleVehicleCirculation = computed(() =>
+    this.hncTab() === 'blocked' ? this.blockedVehiclesToday() : this.allowedVehiclesToday()
+  );
 
   todayMexicoLabel = computed(() => getMexicoCityCalendar().weekdayLabel);
 

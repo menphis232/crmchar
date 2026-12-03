@@ -230,27 +230,62 @@
                 <button type="button" class="btn-copy small" (click)="setTab('vehiculos')">Mis Vehículos</button>
               </div>
             } @else {
-              <div class="hnc-simple-list">
-                @for (item of vehicleCirculation(); track item.vehicle.id) {
-                  <article class="hnc-simple-card" [class.hnc-simple-card--blocked]="item.blockedToday">
-                    <div class="hnc-simple-top">
-                      <div class="hnc-simple-ident">
-                        <span class="hnc-simple-plate">{{ item.vehicle.plate }}</span>
-                        @if (item.vehicle.make || item.vehicle.model) {
-                          <span class="hnc-simple-car">{{ item.vehicle.make }} {{ item.vehicle.model }}@if (item.vehicle.year) { · {{ item.vehicle.year }} }</span>
-                        }
-                      </div>
-                      <span class="hnc-simple-status" [class.is-blocked]="item.blockedToday">
-                        {{ item.blockedToday ? 'No circula hoy' : 'Sí circula hoy' }}
-                      </span>
-                    </div>
-                    <p class="hnc-simple-rule">
-                      <span class="hnc-simple-dot" [class]="'hnc-dot-' + (item.color || 'none')" aria-hidden="true"></span>
-                      Engomado {{ item.colorLabel }} · descansa los {{ item.weekdayLabel }}
-                    </p>
-                  </article>
-                }
+              <div class="hnc-tabs" role="tablist" aria-label="Filtrar vehículos por circulación">
+                <button
+                  type="button"
+                  role="tab"
+                  class="hnc-tab"
+                  [class.active]="hncTab() === 'blocked'"
+                  [attr.aria-selected]="hncTab() === 'blocked'"
+                  (click)="hncTab.set('blocked')">
+                  <span>No circulan hoy</span>
+                  <span class="hnc-tab-count" [class.is-alert]="blockedVehiclesToday().length > 0">{{ blockedVehiclesToday().length }}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="hnc-tab"
+                  [class.active]="hncTab() === 'allowed'"
+                  [attr.aria-selected]="hncTab() === 'allowed'"
+                  (click)="hncTab.set('allowed')">
+                  <span>Sí circulan</span>
+                  <span class="hnc-tab-count">{{ allowedVehiclesToday().length }}</span>
+                </button>
               </div>
+
+              @if (!visibleVehicleCirculation().length) {
+                <div class="hnc-tab-empty">
+                  @if (hncTab() === 'blocked') {
+                    <strong>Todos tus vehículos circulan hoy</strong>
+                    <p>No tienes autos con restricción hoy ({{ todayMexicoLabel() }}).</p>
+                  } @else {
+                    <strong>Ningún vehículo circula hoy</strong>
+                    <p>Todos tus autos registrados tienen restricción hoy.</p>
+                  }
+                </div>
+              } @else {
+                <div class="hnc-simple-list">
+                  @for (item of visibleVehicleCirculation(); track item.vehicle.id) {
+                    <article class="hnc-simple-card" [class.hnc-simple-card--blocked]="item.blockedToday">
+                      <div class="hnc-simple-top">
+                        <div class="hnc-simple-ident">
+                          <span class="hnc-simple-plate">{{ item.vehicle.plate }}</span>
+                          @if (item.vehicle.make || item.vehicle.model) {
+                            <span class="hnc-simple-car">{{ item.vehicle.make }} {{ item.vehicle.model }}@if (item.vehicle.year) { · {{ item.vehicle.year }} }</span>
+                          }
+                        </div>
+                        <span class="hnc-simple-status" [class.is-blocked]="item.blockedToday">
+                          {{ item.blockedToday ? 'No circula hoy' : 'Sí circula hoy' }}
+                        </span>
+                      </div>
+                      <p class="hnc-simple-rule">
+                        <span class="hnc-simple-dot" [class]="'hnc-dot-' + (item.color || 'none')" aria-hidden="true"></span>
+                        Engomado {{ item.colorLabel }} · descansa los {{ item.weekdayLabel }}
+                      </p>
+                    </article>
+                  }
+                </div>
+              }
               <details class="hnc-details">
                 <summary>Reglas de fin de semana</summary>
                 <p>Sábados: holograma 2 no circula; holograma 1 según placa par/non. Domingo sin restricción de engomado.</p>
