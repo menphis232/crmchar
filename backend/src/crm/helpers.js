@@ -832,6 +832,8 @@ export function dealRow(row) {
     peritoServiceReceiptName: row.perito_service_receipt_name || null,
     peritoAssignedAt: row.perito_assigned_at || null,
     peritoCompletedAt: row.perito_completed_at || null,
+    procedureState: row.procedure_state || null,
+    procedureHolderName: row.procedure_holder_name || null,
   };
 }
 

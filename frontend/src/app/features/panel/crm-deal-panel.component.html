@@ -32,6 +32,12 @@
             @if (d.vehicleLabel || d.vehiclePlate) {
               <span class="deal-chip deal-chip--vehicle">{{ d.vehicleLabel || d.vehiclePlate }}</span>
             }
+            @if (d.procedureState) {
+              <span class="deal-chip deal-chip--state">{{ d.procedureState }}</span>
+            }
+            @if (d.procedureHolderName) {
+              <span class="deal-chip deal-chip--holder">A nombre de {{ d.procedureHolderName }}</span>
+            }
           </div>
           @if (!isConcesionaria() && d.dealType === 'tramite') {
             <div class="deal-vehicle-pick">
@@ -109,6 +115,43 @@
                   }
                 </div>
               }
+            </div>
+          }
+          @if (!isConcesionaria() && d.dealType === 'tramite') {
+            <div class="deal-procedure-meta">
+              <p class="deal-procedure-meta-title">Datos para el perito</p>
+              <div class="deal-procedure-meta-grid">
+                <label class="deal-procedure-field">
+                  <span>Estado del trámite</span>
+                  <select id="deal-procedure-state" [(ngModel)]="procedureStateModel">
+                    <option value="">— Selecciona estado —</option>
+                    @for (st of mexicoStates; track st) {
+                      <option [value]="st">{{ st }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="deal-procedure-field">
+                  <span>A nombre de (titular del trámite)</span>
+                  <input
+                    id="deal-procedure-holder"
+                    type="text"
+                    [(ngModel)]="procedureHolderNameModel"
+                    maxlength="180"
+                    placeholder="Nombre a quién queda el trámite"
+                  >
+                </label>
+              </div>
+              <p class="deal-procedure-meta-hint">
+                La etiqueta de estado y el titular ayudan al perito cuando el cliente y el nombre del trámite son distintos.
+              </p>
+              <button
+                type="button"
+                class="btn-ghost small"
+                (click)="saveProcedureMeta()"
+                [disabled]="savingProcedureMeta"
+              >
+                {{ savingProcedureMeta ? 'Guardando…' : 'Guardar datos para perito' }}
+              </button>
             </div>
           }
           <div class="deal-quick-row">

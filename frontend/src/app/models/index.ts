@@ -616,6 +616,10 @@ export interface CrmDeal {
   }>;
   peritoAssignedAt?: string | null;
   peritoCompletedAt?: string | null;
+  /** Estado mexicano del trámite (etiqueta para perito). */
+  procedureState?: string | null;
+  /** Nombre a quién queda el trámite (puede diferir del cliente). */
+  procedureHolderName?: string | null;
 }
 
 export interface PeritoAccount {
@@ -678,6 +682,8 @@ export interface PeritoDeal {
   peritoAssignedAt?: string | null;
   peritoCompletedAt?: string | null;
   contactName?: string | null;
+  procedureState?: string | null;
+  procedureHolderName?: string | null;
   serviceImageUrl?: string | null;
   /** Solo si el trámite tiene vehículo asociado */
   vehicleId?: string | null;

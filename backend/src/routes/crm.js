@@ -47,6 +47,7 @@ import {
   dealAccessFilter, contactAccessFilter, canAccessDeal, isConcesionariaStaff,
 } from '../crm/deal-access.js';
 import { PERITO_STAGE_LABELS, PERITO_SUCCESS_STAGE } from '../crm/perito-stages.js';
+import { sanitizeMexicoState } from '../crm/mexico-states.js';
 import { normalizeMxPhone, peritoInternalEmail, whatsappMeUrl, isInternalClientEmail } from '../utils/phone.js';
 import { getFrontendBase } from '../utils/frontend-url.js';
 import { sendEmail } from '../utils/mailer.js';
@@ -813,7 +814,7 @@ router.patch('/deals/:id', async (req, res) => {
     const role = req.user.role;
     const {
       stage, internalNotes, estimatedValue, lostReason, assignedTo, peritoId, vehicleId,
-      peritoServiceCost, peritoServicePaid,
+      peritoServiceCost, peritoServicePaid, procedureState, procedureHolderName,
     } = req.body;
 
     const deal = await loadDealForRequest(req, req.params.id);
@@ -944,6 +945,23 @@ router.patch('/deals/:id', async (req, res) => {
       } else {
         sets.push('vehicle_id = NULL');
       }
+    }
+
+    if (procedureState !== undefined && role === 'gestor') {
+      const cleaned = sanitizeMexicoState(procedureState);
+      if (cleaned === undefined) {
+        return res.status(400).json({ error: 'Estado mexicano inválido' });
+      }
+      sets.push('procedure_state = ?');
+      params.push(cleaned);
+    }
+
+    if (procedureHolderName !== undefined && role === 'gestor') {
+      const holder = procedureHolderName == null
+        ? null
+        : String(procedureHolderName).trim().slice(0, 180) || null;
+      sets.push('procedure_holder_name = ?');
+      params.push(holder);
     }
 
     // Registrar qué vendedor cerró el trámite (queda como histórico de desempeño)

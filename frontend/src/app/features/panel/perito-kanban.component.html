@@ -45,8 +45,16 @@
               }
             </div>
 
+            @if (deal.procedureState) {
+              <span class="kanban-state-tag">{{ deal.procedureState }}</span>
+            }
+
+            @if (deal.procedureHolderName) {
+              <span class="kanban-holder">A nombre de {{ deal.procedureHolderName }}</span>
+            }
+
             @if (deal.contactName) {
-              <span class="kanban-contact">{{ deal.contactName }}</span>
+              <span class="kanban-contact">Cliente: {{ deal.contactName }}</span>
             }
 
             <span class="kanban-meta" [class.paid]="deal.peritoPolizaStatus === 'pagado'">

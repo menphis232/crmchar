@@ -78,6 +78,8 @@ function peritoDealRow(row) {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     contactName: row.contact_name || null,
+    procedureState: row.procedure_state || null,
+    procedureHolderName: row.procedure_holder_name || null,
     serviceImageUrl: row.service_image_url || null,
     vehicleId: row.vehicle_id || null,
   };

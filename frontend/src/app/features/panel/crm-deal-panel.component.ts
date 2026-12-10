@@ -52,6 +52,7 @@ import {
 import { isDealPaymentLocked, isPaidDealBackwardMoveBlocked, isCompletedStage, isShippedStage, isLostStage, CrmStageConfig } from '../../shared/payment-stage.utils';
 import { parseFinPaymentMethods, FinPaymentMethodOption, CORTESIA_METHOD } from '../../shared/fin-payment-methods.utils';
 import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
+import { MEXICO_STATES } from '../../shared/mexico-states';
 
 @Component({
   selector: 'app-crm-deal-panel',
@@ -210,6 +211,66 @@ import { PERITO_STAGE_LABELS, PeritoStageId } from '../../shared/perito-stages';
       border-color: #b3dbfd;
       color: #0073ea;
       background: #e5f4ff;
+    }
+    .deal-chip--state {
+      border-color: #ffcbd1;
+      color: #fff;
+      background: #df2f4a;
+    }
+    .deal-chip--holder {
+      border-color: #d0f0e0;
+      color: #00854d;
+      background: #e7f8ef;
+    }
+    .deal-procedure-meta {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid #e6e9ef;
+      border-radius: 10px;
+      background: #f7f8fa;
+      max-width: 560px;
+    }
+    .deal-procedure-meta-title {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #323338;
+    }
+    .deal-procedure-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .deal-procedure-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .deal-procedure-field span {
+      font-size: 12px;
+      font-weight: 600;
+      color: #676879;
+    }
+    .deal-procedure-field select,
+    .deal-procedure-field input {
+      width: 100%;
+      border: 1px solid #e6e9ef;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      color: #323338;
+      background: #fff;
+      box-sizing: border-box;
+    }
+    .deal-procedure-meta-hint {
+      margin: 8px 0 10px;
+      font-size: 12px;
+      color: #676879;
+      line-height: 1.35;
+    }
+    @media (max-width: 640px) {
+      .deal-procedure-meta-grid { grid-template-columns: 1fr; }
     }
     .deal-vehicle-pick {
       margin-top: 10px;
@@ -1434,6 +1495,10 @@ export class CrmDealPanelComponent implements OnDestroy {
   taskTitle = '';
   taskDue = '';
   lostReasons = LOST_REASONS;
+  readonly mexicoStates = MEXICO_STATES;
+  procedureStateModel = '';
+  procedureHolderNameModel = '';
+  savingProcedureMeta = false;
 
   quoteId: string | null = null;
   quoteClientName = '';
@@ -1645,6 +1710,8 @@ export class CrmDealPanelComponent implements OnDestroy {
         this.assignedToModel = d.assignedTo || '';
         this.peritoIdModel = d.peritoId || '';
         this.peritoServiceCostModel = d.peritoServiceCost ?? null;
+        this.procedureStateModel = d.procedureState || '';
+        this.procedureHolderNameModel = d.procedureHolderName || '';
         if (this.quoteOpenDealId !== id) {
           this.quoteOpenDealId = id;
           this.dealView.set('resumen');
@@ -2663,6 +2730,27 @@ export class CrmDealPanelComponent implements OnDestroy {
       this.loadDeal(d.id);
       this.toast.success('Notas guardadas');
       this.updated.emit();
+    });
+  }
+
+  saveProcedureMeta() {
+    const d = this.deal();
+    if (!d || this.savingProcedureMeta) return;
+    this.savingProcedureMeta = true;
+    this.crmService.updateDeal(d.id, {
+      procedureState: this.procedureStateModel || null,
+      procedureHolderName: this.procedureHolderNameModel.trim() || null,
+    }).subscribe({
+      next: () => {
+        this.savingProcedureMeta = false;
+        this.loadDeal(d.id);
+        this.toast.success('Datos para el perito guardados');
+        this.updated.emit();
+      },
+      error: (e) => {
+        this.savingProcedureMeta = false;
+        this.toast.error(e.error?.error || 'No se pudieron guardar los datos');
+      },
     });
   }
 

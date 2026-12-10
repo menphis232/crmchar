@@ -179,6 +179,8 @@ export class CrmService {
     vehicleId?: string | null;
     peritoServiceCost?: number | null;
     peritoServicePaid?: 'pendiente' | 'pagado';
+    procedureState?: string | null;
+    procedureHolderName?: string | null;
   }) {
     return this.http.patch<CrmDeal>(`${this.base}/deals/${id}`, data);
   }

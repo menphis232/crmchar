@@ -133,6 +133,31 @@
   color: #323338 !important;
 }
 
+:host ::ng-deep app-perito-kanban .kanban-state-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  margin: 6px 0 4px !important;
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  background: #df2f4a !important;
+  color: #fff !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere !important;
+}
+
+:host ::ng-deep app-perito-kanban .kanban-holder {
+  display: block !important;
+  margin: 2px 0 4px !important;
+  color: #00854d !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1.3 !important;
+  overflow-wrap: anywhere !important;
+}
+
 :host ::ng-deep app-perito-kanban .kanban-meta {
   color: #676879 !important;
 }

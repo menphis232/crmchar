@@ -27,8 +27,14 @@
           }
           <div class="perito-deal-heading-copy">
             <h3>{{ data.deal.title || 'Trámite' }}</h3>
+            @if (data.deal.procedureState) {
+              <span class="perito-state-tag">{{ data.deal.procedureState }}</span>
+            }
+            @if (data.deal.procedureHolderName) {
+              <p class="perito-holder-name">A nombre de <strong>{{ data.deal.procedureHolderName }}</strong></p>
+            }
             @if (data.deal.contactName) {
-              <p class="perito-client-name">{{ data.deal.contactName }}</p>
+              <p class="perito-client-name">Cliente: {{ data.deal.contactName }}</p>
             }
           </div>
         </div>

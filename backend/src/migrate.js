@@ -1799,6 +1799,25 @@ async function migrate() {
       console.log('Migración v86 (users.circulation_settings) aplicada.');
     }
 
+    const v87Path = path.join(__dirname, '..', 'sql', 'migration-v87-deal-procedure-meta.sql');
+    if (fs.existsSync(v87Path)) {
+      const v87 = fs.readFileSync(v87Path, 'utf8');
+      const conn87 = await mysql.createConnection({
+        host: process.env.DB_HOST || 'db',
+        user: process.env.DB_USER || 'root',
+        password: process.env.DB_PASSWORD || 'root',
+        database: process.env.DB_NAME || 'tramites_vehiculares',
+        multipleStatements: true,
+      });
+      for (const stmt of v87.split(';').map(s => s.trim()).filter(Boolean)) {
+        try { await conn87.query(stmt); } catch (e) {
+          if (!['ER_DUP_FIELDNAME', 'ER_TABLE_EXISTS_ERROR', 'ER_DUP_KEYNAME', 'ER_DUP_ENTRY'].includes(e.code)) throw e;
+        }
+      }
+      await conn87.end();
+      console.log('Migración v87 (crm_deals.procedure_state / procedure_holder_name) aplicada.');
+    }
+
     console.log('Todas las migraciones completadas.');
   process.exit(0);
 }
