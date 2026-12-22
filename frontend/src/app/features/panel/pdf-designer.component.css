@@ -25,11 +25,32 @@
   color: #e5e7eb;
 }
 
-.quote-checklist-row,
-.quote-amount-row {
+.quote-checklist-row {
   display: flex;
   gap: 6px;
   align-items: center;
+}
+
+.quote-amount-head,
+.quote-amount-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 64px 96px 108px 88px 30px;
+  gap: 6px;
+  align-items: center;
+}
+
+.quote-amount-head span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted, #9ca3af);
+}
+
+.quote-amount-row .amount-subtotal {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text, #e5e7eb);
+  text-align: right;
+  white-space: nowrap;
 }
 
 .quote-checklist-row.is-off .form-control {
@@ -82,12 +103,10 @@
   padding: 8px 10px;
 }
 
-.quote-amount-row .amount-op {
-  flex: 0 0 108px;
-}
-
-.quote-amount-row .amount-num {
-  flex: 0 0 96px;
+.quote-amount-row .amount-op,
+.quote-amount-row .amount-qty,
+.quote-amount-row .amount-unit {
+  width: 100%;
 }
 
 .quote-item-remove {
@@ -651,13 +670,24 @@
     grid-template-columns: 1fr;
   }
 
+  .quote-amount-head { display: none; }
+
   .quote-amount-row {
-    flex-wrap: wrap;
+    grid-template-columns: 1fr 1fr;
   }
 
-  .quote-amount-row .amount-op,
-  .quote-amount-row .amount-num {
-    flex: 1 1 45%;
+  .quote-amount-row .form-control:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .quote-amount-row .amount-subtotal {
+    grid-column: 1 / 2;
+    text-align: left;
+  }
+
+  .quote-amount-row .quote-item-remove {
+    grid-column: 2 / 3;
+    justify-self: end;
   }
 }
 

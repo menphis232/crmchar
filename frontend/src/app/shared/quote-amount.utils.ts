@@ -1,9 +1,12 @@
-/** Líneas de montos en cotización (suma/resta → total). */
+/** Líneas de montos en cotización (cantidad × precio unitario → total). */
 export type QuoteAmountOp = 'add' | 'subtract';
 
 export interface QuoteAmountLine {
   id: string;
   label: string;
+  quantity: number;
+  unitPrice: number;
+  /** Subtotal de la línea: cantidad × precio unitario. */
   amount: number;
   op: QuoteAmountOp;
 }
@@ -28,42 +31,78 @@ export function resetAmountSeq() {
   amountSeq = 0;
 }
 
+function roundMoney(n: number): number {
+  return Math.round((Number(n) || 0) * 100) / 100;
+}
+
+export function normalizeQuantity(value: unknown): number {
+  const n = Math.round(Number(value) || 1);
+  return n >= 1 ? n : 1;
+}
+
+export function lineSubtotal(line: Pick<QuoteAmountLine, 'quantity' | 'unitPrice' | 'amount'>): number {
+  const qty = normalizeQuantity(line.quantity);
+  const unit = Math.abs(Number(line.unitPrice ?? line.amount) || 0);
+  return roundMoney(qty * unit);
+}
+
+export function syncAmountLine(line: QuoteAmountLine): void {
+  line.quantity = normalizeQuantity(line.quantity);
+  line.unitPrice = Math.abs(Number(line.unitPrice) || 0);
+  line.amount = lineSubtotal(line);
+}
+
 export function createAmountLine(
   label = 'Servicio',
-  amount = 0,
+  unitPrice = 0,
   op: QuoteAmountOp = 'add',
+  quantity = 1,
 ): QuoteAmountLine {
-  return {
+  const line: QuoteAmountLine = {
     id: nextAmountId(),
     label,
-    amount: Number(amount) || 0,
+    quantity: normalizeQuantity(quantity),
+    unitPrice: Math.abs(Number(unitPrice) || 0),
+    amount: 0,
     op,
   };
+  syncAmountLine(line);
+  return line;
 }
 
 /** Suma líneas: add suma, subtract resta. Nunca negativo. */
 export function sumAmountLines(lines: QuoteAmountLine[]): number {
   const total = (lines || []).reduce((sum, line) => {
-    const n = Number(line.amount) || 0;
+    const n = lineSubtotal(line);
     return line.op === 'subtract' ? sum - n : sum + n;
   }, 0);
-  return Math.max(0, Math.round(total * 100) / 100);
+  return Math.max(0, roundMoney(total));
 }
 
-/** Payload para API / PDF (items JSON). */
+/** Payload para API / PDF (items JSON). `price` sigue siendo el subtotal de la línea. */
 export function amountLinesToItems(lines: QuoteAmountLine[]): {
   label: string;
   name: string;
+  quantity: number;
+  unitPrice: number;
   price: number;
   op: QuoteAmountOp;
 }[] {
   return (lines || [])
-    .map((line) => ({
-      label: String(line.label || '').trim() || 'Concepto',
-      name: String(line.label || '').trim() || 'Concepto',
-      price: Number(line.amount) || 0,
-      op: (line.op === 'subtract' ? 'subtract' : 'add') as QuoteAmountOp,
-    }))
+    .map((line) => {
+      const quantity = normalizeQuantity(line.quantity);
+      const unitPrice = Math.abs(Number(line.unitPrice) || 0);
+      const price = lineSubtotal({ ...line, quantity, unitPrice });
+      const label = String(line.label || '').trim() || 'Concepto';
+      return {
+        label,
+        name: label,
+        quantity,
+        unitPrice,
+        price,
+        op: (line.op === 'subtract' ? 'subtract' : 'add') as QuoteAmountOp,
+      };
+    })
     .filter((line) => line.label);
 }
 
@@ -92,8 +131,13 @@ export function amountLinesFromItems(
       row['op'] === 'subtract' || row['sign'] === -1 || Number(row['price']) < 0
         ? 'subtract'
         : 'add';
-    const amount = Math.abs(Number(row['price'] ?? row['amount']) || 0);
-    lines.push(createAmountLine(label, amount, op));
+    const quantity = normalizeQuantity(row['quantity'] ?? row['qty'] ?? 1);
+    const storedPrice = Math.abs(Number(row['price'] ?? row['amount']) || 0);
+    const storedUnit = Math.abs(Number(row['unitPrice'] ?? row['unit_price']) || 0);
+    const unitPrice = storedUnit > 0
+      ? storedUnit
+      : (quantity > 1 && storedPrice > 0 ? roundMoney(storedPrice / quantity) : storedPrice);
+    lines.push(createAmountLine(label, unitPrice, op, quantity));
   }
 
   if (!lines.length && fallbackAmount > 0) {

@@ -24,7 +24,9 @@ import {
   QuoteAmountOp,
   amountLinesToItems,
   createAmountLine,
+  lineSubtotal,
   sumAmountLines,
+  syncAmountLine,
 } from '../../shared/quote-amount.utils';
 
 export interface PdfBlockDef {
@@ -283,8 +285,17 @@ export class PdfDesignerComponent implements OnInit {
   addAmountLine(preset?: { label: string; op: QuoteAmountOp }) {
     const label = preset?.label === 'Otro' ? '' : (preset?.label || 'Servicio');
     const op = preset?.op || 'add';
-    this.draftAmountLines.update((list) => [...list, createAmountLine(label, 0, op)]);
+    this.draftAmountLines.update((list) => [...list, createAmountLine(label, 0, op, 1)]);
     this.touchDraft();
+  }
+
+  onAmountLineChange(line: QuoteAmountLine) {
+    syncAmountLine(line);
+    this.touchDraft();
+  }
+
+  lineSubtotal(line: QuoteAmountLine): number {
+    return lineSubtotal(line);
   }
 
   removeAmountLine(id: string) {

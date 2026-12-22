@@ -46,8 +46,10 @@ import {
   amountLinesFromItems,
   amountLinesToItems,
   createAmountLine,
+  lineSubtotal,
   resetAmountSeq,
   sumAmountLines,
+  syncAmountLine,
 } from '../../shared/quote-amount.utils';
 import { isDealPaymentLocked, isPaidDealBackwardMoveBlocked, isCompletedStage, isShippedStage, isLostStage, CrmStageConfig } from '../../shared/payment-stage.utils';
 import { parseFinPaymentMethods, FinPaymentMethodOption, CORTESIA_METHOD } from '../../shared/fin-payment-methods.utils';
@@ -1371,12 +1373,21 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
       font-weight: 700;
       color: #323338;
     }
+    .quote-amount-head,
     .quote-amount-row {
       display: grid;
-      grid-template-columns: 1fr 110px 100px 32px;
+      grid-template-columns: minmax(0, 1.6fr) 64px 92px 100px 88px 32px;
       gap: 6px;
       align-items: center;
       margin-bottom: 6px;
+    }
+    .quote-amount-head {
+      margin-bottom: 4px;
+    }
+    .quote-amount-head span {
+      font-size: 11px;
+      font-weight: 700;
+      color: #676879;
     }
     .quote-amount-row input,
     .quote-amount-row select {
@@ -1387,13 +1398,23 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
       border-radius: 6px;
       font-size: 13px;
     }
-    @media (max-width: 640px) {
+    .quote-amount-row .amount-subtotal {
+      font-size: 12px;
+      font-weight: 700;
+      color: #323338;
+      text-align: right;
+      white-space: nowrap;
+    }
+    @media (max-width: 720px) {
+      .quote-amount-head { display: none; }
       .quote-amount-row {
         grid-template-columns: 1fr 1fr;
       }
-      .quote-amount-row select { grid-column: 1 / 2; }
-      .quote-amount-row input[type="number"] { grid-column: 2 / 3; }
       .quote-amount-row input[type="text"] { grid-column: 1 / -1; }
+      .quote-amount-row .amount-qty { grid-column: 1 / 2; }
+      .quote-amount-row .amount-unit { grid-column: 2 / 3; }
+      .quote-amount-row select { grid-column: 1 / 2; }
+      .quote-amount-row .amount-subtotal { grid-column: 2 / 3; }
       .quote-amount-row .quote-item-remove { grid-column: 2 / 3; justify-self: end; }
     }
     .quote-checklist-actions {
@@ -1880,7 +1901,15 @@ export class CrmDealPanelComponent implements OnDestroy {
   addQuoteAmountLine(preset?: { label: string; op: QuoteAmountOp }) {
     const label = preset?.label === 'Otro' ? '' : (preset?.label || 'Servicio');
     const op = preset?.op || 'add';
-    this.quoteAmountLines = [...this.quoteAmountLines, createAmountLine(label, 0, op)];
+    this.quoteAmountLines = [...this.quoteAmountLines, createAmountLine(label, 0, op, 1)];
+  }
+
+  onQuoteAmountLineChange(line: QuoteAmountLine) {
+    syncAmountLine(line);
+  }
+
+  quoteLineSubtotal(line: QuoteAmountLine): number {
+    return lineSubtotal(line);
   }
 
   removeQuoteAmountLine(id: string) {

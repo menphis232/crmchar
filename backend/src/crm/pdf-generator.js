@@ -225,13 +225,20 @@ function parseAmountLines(quote, deal) {
       if (!label) return null;
       const raw = Number(item?.price ?? item?.amount) || 0;
       const op = item?.op === 'subtract' || item?.sign === -1 || raw < 0 ? 'subtract' : 'add';
-      return { label, amount: Math.abs(raw), op };
+      const quantity = Math.max(1, Math.round(Number(item?.quantity ?? item?.qty) || 1));
+      const storedPrice = Math.abs(raw);
+      const storedUnit = Math.abs(Number(item?.unitPrice ?? item?.unit_price) || 0);
+      const unitPrice = storedUnit > 0
+        ? storedUnit
+        : (quantity > 1 && storedPrice > 0 ? storedPrice / quantity : storedPrice);
+      const amount = Math.round(quantity * unitPrice * 100) / 100;
+      return { label, quantity, unitPrice, amount, op };
     })
     .filter(Boolean);
 
   if (!lines.length) {
     const fallback = Number(quote?.total || deal?.estimated_value || 0) || 0;
-    if (fallback > 0) lines.push({ label: 'Servicio', amount: fallback, op: 'add' });
+    if (fallback > 0) lines.push({ label: 'Servicio', quantity: 1, unitPrice: fallback, amount: fallback, op: 'add' });
   }
   return lines;
 }
@@ -241,6 +248,13 @@ function sumAmountLines(lines) {
     line.op === 'subtract' ? sum - Number(line.amount || 0) : sum + Number(line.amount || 0)
   ), 0);
   return Math.max(0, Math.round(total * 100) / 100);
+}
+
+function formatAmountLineLabel(line) {
+  const qty = Math.max(1, Number(line.quantity) || 1);
+  if (qty <= 1) return line.label;
+  const unit = Number(line.unitPrice || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return `${line.label}  × ${qty}  ·  $${unit} c/u`;
 }
 
 function isGestorRole(role) {
@@ -501,7 +515,7 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       const boxX = 40;
       const boxW = 515;
       const startY = doc.y + 4;
-      const linesH = lines.length * 18;
+      const linesH = lines.length * 20;
       const boxH = 32 + linesH + 40;
 
       doc.save();
@@ -515,9 +529,9 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
         const displayValue = line.op === 'subtract'
           ? `-$${Number(line.amount || 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN`
           : formatMoney(line.amount);
-        doc.fillColor(GRAY).font('Helvetica').fontSize(9.5).text(line.label, boxX + 16, rowY, { width: 320 });
+        doc.fillColor(GRAY).font('Helvetica').fontSize(9.5).text(formatAmountLineLabel(line), boxX + 16, rowY, { width: 320 });
         doc.fillColor(BLACK).font('Helvetica').fontSize(9.5).text(displayValue, boxX + 340, rowY, { width: 159, align: 'right' });
-        rowY += 18;
+        rowY += 20;
       }
 
       const totalBarY = rowY + 6;

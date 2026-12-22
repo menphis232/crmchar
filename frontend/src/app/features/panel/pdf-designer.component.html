@@ -147,15 +147,25 @@
 
           <div class="quote-amounts-block">
             <h5>Montos</h5>
-            <p class="create-hint" style="text-align:left;margin-bottom:8px;">Suma o resta conceptos (Servicio, IVA, descuento…). El total se calcula solo.</p>
+            <p class="create-hint" style="text-align:left;margin-bottom:8px;">Escribe el concepto, la cantidad y el precio unitario. El subtotal y el total se calculan solos.</p>
+            <div class="quote-amount-head" aria-hidden="true">
+              <span>Concepto</span>
+              <span>Cant.</span>
+              <span>Precio unit.</span>
+              <span>Tipo</span>
+              <span>Subtotal</span>
+              <span></span>
+            </div>
             @for (line of draftAmountLines(); track line.id) {
               <div class="quote-amount-row">
-                <input class="form-control" type="text" [(ngModel)]="line.label" (ngModelChange)="touchDraft()" placeholder="Concepto" />
+                <input class="form-control" type="text" [(ngModel)]="line.label" (ngModelChange)="touchDraft()" placeholder="Escribe el concepto" />
+                <input class="form-control amount-qty" type="number" min="1" step="1" [(ngModel)]="line.quantity" (ngModelChange)="onAmountLineChange(line)" placeholder="1" title="Cantidad" />
+                <input class="form-control amount-unit" type="number" min="0" step="0.01" [(ngModel)]="line.unitPrice" (ngModelChange)="onAmountLineChange(line)" placeholder="0.00" title="Precio unitario" />
                 <select class="form-control amount-op" [(ngModel)]="line.op" (ngModelChange)="touchDraft()">
                   <option value="add">Suma (+)</option>
                   <option value="subtract">Resta (−)</option>
                 </select>
-                <input class="form-control amount-num" type="number" min="0" step="1" [(ngModel)]="line.amount" (ngModelChange)="touchDraft()" placeholder="0" />
+                <span class="amount-subtotal">${{ lineSubtotal(line) | number:'1.2-2' }}</span>
                 <button type="button" class="quote-item-remove" title="Quitar" (click)="removeAmountLine(line.id)" [disabled]="draftAmountLines().length <= 1">×</button>
               </div>
             }
@@ -344,12 +354,18 @@
             <div class="mock-hr" [style.background-color]="primaryColor()"></div>
             @for (line of previewAmountLines(); track line.id) {
               <div class="mock-row">
-                <span>{{ line.label }}:</span>
+                <span>
+                  {{ line.label }}
+                  @if ((line.quantity || 1) > 1) {
+                    × {{ line.quantity }} · ${{ line.unitPrice | number:'1.2-2' }} c/u
+                  }
+                  :
+                </span>
                 <span>
                   @if (line.op === 'subtract') {
-                    -${{ line.amount | number:'1.2-2' }} MXN
+                    -${{ lineSubtotal(line) | number:'1.2-2' }} MXN
                   } @else {
-                    ${{ line.amount | number:'1.2-2' }} MXN
+                    ${{ lineSubtotal(line) | number:'1.2-2' }} MXN
                   }
                 </span>
               </div>

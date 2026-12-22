@@ -602,15 +602,25 @@
 
               <div class="quote-amounts-block" style="margin-bottom: 14px;">
                 <h5>Montos</h5>
-                <p class="card-desc">Agrega Servicio, IVA, descuento u otros. El total suma o resta automáticamente.</p>
+                <p class="card-desc">Escribe el concepto, la cantidad y el precio unitario. El subtotal y el total se calculan solos.</p>
+                <div class="quote-amount-head" aria-hidden="true">
+                  <span>Concepto</span>
+                  <span>Cant.</span>
+                  <span>Precio unit.</span>
+                  <span>Tipo</span>
+                  <span>Subtotal</span>
+                  <span></span>
+                </div>
                 @for (line of quoteAmountLines; track line.id) {
                   <div class="quote-amount-row">
-                    <input type="text" [(ngModel)]="line.label" placeholder="Concepto (ej. Servicio)">
+                    <input type="text" [(ngModel)]="line.label" placeholder="Escribe el concepto (ej. Preventa)">
+                    <input class="amount-qty" type="number" [(ngModel)]="line.quantity" (ngModelChange)="onQuoteAmountLineChange(line)" min="1" step="1" placeholder="1" title="Cantidad">
+                    <input class="amount-unit" type="number" [(ngModel)]="line.unitPrice" (ngModelChange)="onQuoteAmountLineChange(line)" min="0" step="0.01" placeholder="0.00" title="Precio unitario">
                     <select [(ngModel)]="line.op">
                       <option value="add">Suma (+)</option>
                       <option value="subtract">Resta (−)</option>
                     </select>
-                    <input type="number" [(ngModel)]="line.amount" min="0" step="1" placeholder="0">
+                    <span class="amount-subtotal">${{ quoteLineSubtotal(line) | number:'1.2-2' }}</span>
                     <button type="button" class="quote-item-remove" title="Quitar" (click)="removeQuoteAmountLine(line.id)" [disabled]="quoteAmountLines.length <= 1">
                       <svg lucideX [size]="14" aria-hidden="true"></svg>
                     </button>
