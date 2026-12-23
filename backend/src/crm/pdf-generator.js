@@ -210,31 +210,44 @@ const CONCESIONARIA_DEFAULT_FOOTER =
 const GESTOR_DEFAULT_FOOTER =
   'Esta cotización es de carácter informativo y está sujeta a cambios sin previo aviso. El servicio puede variar según requisitos adicionales del trámite.';
 
-function parseAmountLines(quote, deal) {
+function parseQuoteItems(quote) {
   let items = [];
   try {
     items = typeof quote?.items === 'string' ? JSON.parse(quote.items) : (quote?.items || []);
   } catch {
     items = [];
   }
-  if (!Array.isArray(items)) items = [];
+  return Array.isArray(items) ? items : [];
+}
 
-  const lines = items
-    .map((item) => {
-      const label = String(item?.label || item?.name || item?.text || '').trim();
-      if (!label) return null;
-      const raw = Number(item?.price ?? item?.amount) || 0;
-      const op = item?.op === 'subtract' || item?.sign === -1 || raw < 0 ? 'subtract' : 'add';
-      const quantity = Math.max(1, Math.round(Number(item?.quantity ?? item?.qty) || 1));
-      const storedPrice = Math.abs(raw);
-      const storedUnit = Math.abs(Number(item?.unitPrice ?? item?.unit_price) || 0);
-      const unitPrice = storedUnit > 0
-        ? storedUnit
-        : (quantity > 1 && storedPrice > 0 ? storedPrice / quantity : storedPrice);
-      const amount = Math.round(quantity * unitPrice * 100) / 100;
-      return { label, quantity, unitPrice, amount, op };
-    })
+function parseItemLine(item) {
+  const label = String(item?.label || item?.name || item?.text || '').trim();
+  if (!label) return null;
+  const raw = Number(item?.price ?? item?.amount) || 0;
+  const op = item?.op === 'subtract' || item?.sign === -1 || raw < 0 ? 'subtract' : 'add';
+  const quantity = Math.max(1, Math.round(Number(item?.quantity ?? item?.qty) || 1));
+  const storedPrice = Math.abs(raw);
+  const storedUnit = Math.abs(Number(item?.unitPrice ?? item?.unit_price) || 0);
+  const unitPrice = storedUnit > 0
+    ? storedUnit
+    : (quantity > 1 && storedPrice > 0 ? storedPrice / quantity : storedPrice);
+  const amount = Math.round(quantity * unitPrice * 100) / 100;
+  return { label, quantity, unitPrice, amount, op, kind: item?.kind || item?.role || null };
+}
+
+function parseTramites(quote, deal) {
+  const fromItems = parseQuoteItems(quote)
+    .filter((item) => item?.kind === 'tramite' || item?.role === 'tramite')
+    .map(parseItemLine)
     .filter(Boolean);
+  if (fromItems.length) return fromItems;
+  const title = String(deal?.title || '').trim();
+  return title ? [{ label: title, quantity: 1, unitPrice: 0, amount: 0, op: 'add' }] : [];
+}
+
+function parseAmountLines(quote, deal) {
+  const items = parseQuoteItems(quote);
+  const lines = items.map(parseItemLine).filter(Boolean);
 
   if (!lines.length) {
     const fallback = Number(quote?.total || deal?.estimated_value || 0) || 0;
@@ -462,8 +475,11 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
         svcImgBuf = null;
       }
 
+      const tramites = parseTramites(quote, deal);
+      const tramiteLines = tramites.length ? tramites : [{ label: deal.title || 'Trámite vehicular', quantity: 1 }];
       const hasImg = !!svcImgBuf;
-      const boxH = hasImg ? 56 : 48;
+      const extraRows = Math.max(0, tramiteLines.length - 1);
+      const boxH = (hasImg ? 56 : 48) + extraRows * 16;
 
       doc.save();
       doc.roundedRect(boxX, boxY, boxW, boxH, 8).fillAndStroke('#ffffff', '#e5e7eb');
@@ -473,7 +489,6 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
       let textX = boxX + 16;
       if (hasImg) {
         try {
-          // Foto pequeña en horizontal junto al nombre del trámite
           drawRoundedImageCover(doc, svcImgBuf, boxX + 12, boxY + 8, 56, 40, 6);
           textX = boxX + 78;
         } catch {
@@ -481,10 +496,18 @@ export async function generateQuotePdf(deal, quote, orgUser, res) {
         }
       }
 
-      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(8).text('TRÁMITE COTIZADO', textX, boxY + 11);
-      doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(12).text(deal.title || 'Trámite vehicular', textX, boxY + 23, {
-        width: boxW - (textX - boxX) - 14,
-      });
+      const heading = tramiteLines.length > 1 ? 'TRÁMITES COTIZADOS' : 'TRÁMITE COTIZADO';
+      doc.fillColor(GOLD).font('Helvetica-Bold').fontSize(8).text(heading, textX, boxY + 11);
+      let lineY = boxY + 23;
+      const textW = boxW - (textX - boxX) - 14;
+      for (const tramite of tramiteLines) {
+        const qty = Math.max(1, Number(tramite.quantity) || 1);
+        const label = qty > 1 ? `${tramite.label}  × ${qty}` : tramite.label;
+        doc.fillColor(BLACK).font('Helvetica-Bold').fontSize(tramiteLines.length > 1 ? 11 : 12).text(label, textX, lineY, {
+          width: textW,
+        });
+        lineY += 16;
+      }
 
       doc.font('Helvetica');
       doc.y = boxY + boxH + 12;

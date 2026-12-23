@@ -43,13 +43,18 @@ import {
   QUOTE_AMOUNT_PRESETS,
   QuoteAmountLine,
   QuoteAmountOp,
-  amountLinesFromItems,
   amountLinesToItems,
   createAmountLine,
+  createQuoteTramite,
   lineSubtotal,
+  quoteGrandTotal,
+  quoteTitleFromTramites,
+  QuoteTramiteLine,
   resetAmountSeq,
-  sumAmountLines,
+  splitQuoteItems,
   syncAmountLine,
+  syncQuoteTramite,
+  tramitesToItems,
 } from '../../shared/quote-amount.utils';
 import { isDealPaymentLocked, isPaidDealBackwardMoveBlocked, isCompletedStage, isShippedStage, isLostStage, CrmStageConfig } from '../../shared/payment-stage.utils';
 import { parseFinPaymentMethods, FinPaymentMethodOption, CORTESIA_METHOD } from '../../shared/fin-payment-methods.utils';
@@ -1373,6 +1378,8 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
       font-weight: 700;
       color: #323338;
     }
+    .quote-tramite-head,
+    .quote-tramite-row,
     .quote-amount-head,
     .quote-amount-row {
       display: grid;
@@ -1381,14 +1388,22 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
       align-items: center;
       margin-bottom: 6px;
     }
-    .quote-amount-head {
+    .quote-tramite-head,
+    .quote-tramite-row {
+      grid-template-columns: minmax(0, 1.8fr) 64px 92px 88px 32px;
+      margin-bottom: 8px;
+    }
+    .quote-amount-head,
+    .quote-tramite-head {
       margin-bottom: 4px;
     }
-    .quote-amount-head span {
+    .quote-amount-head span,
+    .quote-tramite-head span {
       font-size: 11px;
       font-weight: 700;
       color: #676879;
     }
+    .quote-tramite-row input,
     .quote-amount-row input,
     .quote-amount-row select {
       width: 100%;
@@ -1398,6 +1413,7 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
       border-radius: 6px;
       font-size: 13px;
     }
+    .quote-tramite-row .amount-subtotal,
     .quote-amount-row .amount-subtotal {
       font-size: 12px;
       font-weight: 700;
@@ -1406,10 +1422,17 @@ import { MEXICO_STATES } from '../../shared/mexico-states';
       white-space: nowrap;
     }
     @media (max-width: 720px) {
-      .quote-amount-head { display: none; }
+      .quote-amount-head,
+      .quote-tramite-head { display: none; }
+      .quote-tramite-row,
       .quote-amount-row {
         grid-template-columns: 1fr 1fr;
       }
+      .quote-tramite-row input[type="text"] { grid-column: 1 / -1; }
+      .quote-tramite-row .amount-qty { grid-column: 1 / 2; }
+      .quote-tramite-row .amount-unit { grid-column: 2 / 3; }
+      .quote-tramite-row .amount-subtotal { grid-column: 1 / 2; text-align: left; }
+      .quote-tramite-row .quote-item-remove { grid-column: 2 / 3; justify-self: end; }
       .quote-amount-row input[type="text"] { grid-column: 1 / -1; }
       .quote-amount-row .amount-qty { grid-column: 1 / 2; }
       .quote-amount-row .amount-unit { grid-column: 2 / 3; }
@@ -1531,6 +1554,7 @@ export class CrmDealPanelComponent implements OnDestroy {
   uploadingQuoteImage = signal(false);
   quoteHonorarios = 0;
   quoteAmountLines: QuoteAmountLine[] = [];
+  quoteTramites: QuoteTramiteLine[] = [];
   quoteIncludes: QuoteCheckItem[] = [];
   quoteRequirements: QuoteCheckItem[] = [];
   quoteBonus: QuoteCheckItem[] = [];
@@ -1805,8 +1829,11 @@ export class CrmDealPanelComponent implements OnDestroy {
           }
           const fallback = Number(q.total) || d.estimatedValue || 0;
           resetAmountSeq();
-          this.quoteAmountLines = amountLinesFromItems(q.items, fallback);
-          this.quoteHonorarios = sumAmountLines(this.quoteAmountLines) || fallback;
+          const split = splitQuoteItems(q.items, d.title || '', fallback);
+          this.quoteTramites = split.tramites;
+          this.quoteAmountLines = split.amounts;
+          this.quoteDealTitle = quoteTitleFromTramites(this.quoteTramites, d.title || '');
+          this.quoteHonorarios = quoteGrandTotal(this.quoteTramites, this.quoteAmountLines) || fallback;
           this.syncQuoteClientFromDeal(d);
           this.isLoadingQuote.set(false);
         } else {
@@ -1831,7 +1858,9 @@ export class CrmDealPanelComponent implements OnDestroy {
         this.quoteBonus = checklistFromApi(boot.defaults.bonus);
         const price = Number(boot.service?.price ?? d.estimatedValue ?? 0) || 0;
         this.quoteHonorarios = price;
-        this.quoteAmountLines = [createAmountLine('Servicio', price, 'add')];
+        this.quoteTramites = [createQuoteTramite(d.title || 'Trámite', price, 1)];
+        this.quoteAmountLines = [];
+        this.quoteDealTitle = quoteTitleFromTramites(this.quoteTramites, d.title || '');
         this.syncQuoteClientFromDeal(d);
         this.isLoadingQuote.set(false);
       },
@@ -1852,6 +1881,7 @@ export class CrmDealPanelComponent implements OnDestroy {
     this.quoteRequirements = [];
     this.quoteBonus = [];
     this.quoteAmountLines = [];
+    this.quoteTramites = [];
     this.syncQuoteClientFromDeal(d);
     if (dealId && !skipBootstrap) {
       this.bootstrapQuoteChecklists(dealId, d);
@@ -1865,11 +1895,12 @@ export class CrmDealPanelComponent implements OnDestroy {
     this.quoteClientEmail = d.contact?.email || '';
     this.quoteClientPhone = d.contact?.phone || d.contact?.whatsapp || '';
     this.quoteDealTitle = d.title || '';
-    if (!this.quoteAmountLines.length) {
+    if (!this.quoteTramites.length) {
       const fallback = Number(this.quoteHonorarios) || d.estimatedValue || 0;
-      this.quoteAmountLines = [createAmountLine('Servicio', fallback, 'add')];
+      this.quoteTramites = [createQuoteTramite(d.title || 'Trámite', fallback, 1)];
     }
-    this.quoteHonorarios = sumAmountLines(this.quoteAmountLines);
+    this.quoteDealTitle = quoteTitleFromTramites(this.quoteTramites, d.title || '');
+    this.quoteHonorarios = quoteGrandTotal(this.quoteTramites, this.quoteAmountLines);
   }
 
   addChecklistItem(section: 'includes' | 'requirements' | 'bonus') {
@@ -1913,20 +1944,41 @@ export class CrmDealPanelComponent implements OnDestroy {
   }
 
   removeQuoteAmountLine(id: string) {
-    if (this.quoteAmountLines.length <= 1) return;
     this.quoteAmountLines = this.quoteAmountLines.filter((l) => l.id !== id);
   }
 
+  addQuoteTramite() {
+    this.quoteTramites = [...this.quoteTramites, createQuoteTramite('', 0, 1)];
+  }
+
+  removeQuoteTramite(id: string) {
+    if (this.quoteTramites.length <= 1) return;
+    this.quoteTramites = this.quoteTramites.filter((t) => t.id !== id);
+    this.quoteDealTitle = quoteTitleFromTramites(this.quoteTramites, this.deal()?.title || '');
+  }
+
+  onQuoteTramiteChange(tramite: QuoteTramiteLine) {
+    syncQuoteTramite(tramite);
+    this.quoteDealTitle = quoteTitleFromTramites(this.quoteTramites, this.deal()?.title || '');
+  }
+
+  quoteTramiteSubtotal(tramite: QuoteTramiteLine): number {
+    const qty = Math.max(1, Math.round(Number(tramite.quantity) || 1));
+    const unit = Math.abs(Number(tramite.unitPrice) || 0);
+    return Math.round(qty * unit * 100) / 100;
+  }
+
   quoteDisplayTotal(): number {
-    return sumAmountLines(this.quoteAmountLines);
+    return quoteGrandTotal(this.quoteTramites, this.quoteAmountLines);
   }
 
   private buildQuotePayload() {
     const total = this.quoteDisplayTotal();
     this.quoteHonorarios = total;
+    this.quoteDealTitle = quoteTitleFromTramites(this.quoteTramites, this.quoteDealTitle || this.deal()?.title || '');
 
     return {
-      items: amountLinesToItems(this.quoteAmountLines),
+      items: [...tramitesToItems(this.quoteTramites), ...amountLinesToItems(this.quoteAmountLines)],
       total,
       validUntil: this.toValidUntilDatetime(this.quoteValidUntil),
       dealTitle: this.quoteDealTitle.trim() || undefined,

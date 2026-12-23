@@ -580,8 +580,30 @@
                   <input type="date" [(ngModel)]="quoteValidUntil">
                 </div>
                 <div class="form-group" style="grid-column: 1 / -1;">
-                  <label>Trámite</label>
-                  <input type="text" [(ngModel)]="quoteDealTitle" placeholder="Tipo de trámite">
+                  <label>Trámites</label>
+                  <p class="card-desc" style="margin:0 0 8px;">Agrega uno o más trámites. Cada uno tiene cantidad y precio unitario.</p>
+                  <div class="quote-tramite-head" aria-hidden="true">
+                    <span>Trámite</span>
+                    <span>Cant.</span>
+                    <span>Precio unit.</span>
+                    <span>Subtotal</span>
+                    <span></span>
+                  </div>
+                  @for (tramite of quoteTramites; track tramite.id) {
+                    <div class="quote-tramite-row">
+                      <input type="text" [(ngModel)]="tramite.name" placeholder="Nombre del trámite">
+                      <input class="amount-qty" type="number" [(ngModel)]="tramite.quantity" (ngModelChange)="onQuoteTramiteChange(tramite)" min="1" step="1" placeholder="1" title="Cantidad">
+                      <input class="amount-unit" type="number" [(ngModel)]="tramite.unitPrice" (ngModelChange)="onQuoteTramiteChange(tramite)" min="0" step="0.01" placeholder="0.00" title="Precio unitario">
+                      <span class="amount-subtotal">${{ quoteTramiteSubtotal(tramite) | number:'1.2-2' }}</span>
+                      <button type="button" class="quote-item-remove" title="Quitar" (click)="removeQuoteTramite(tramite.id)" [disabled]="quoteTramites.length <= 1">
+                        <svg lucideX [size]="14" aria-hidden="true"></svg>
+                      </button>
+                    </div>
+                  }
+                  <button type="button" class="deal-outline-btn btn-with-icon" (click)="addQuoteTramite()">
+                    <svg lucidePlus [size]="14" aria-hidden="true"></svg>
+                    Agregar trámite
+                  </button>
                 </div>
                 <div class="form-group" style="grid-column: 1 / -1;">
                   <label>Foto del trámite en el PDF (opcional)</label>
@@ -621,7 +643,7 @@
                       <option value="subtract">Resta (−)</option>
                     </select>
                     <span class="amount-subtotal">${{ quoteLineSubtotal(line) | number:'1.2-2' }}</span>
-                    <button type="button" class="quote-item-remove" title="Quitar" (click)="removeQuoteAmountLine(line.id)" [disabled]="quoteAmountLines.length <= 1">
+                    <button type="button" class="quote-item-remove" title="Quitar" (click)="removeQuoteAmountLine(line.id)">
                       <svg lucideX [size]="14" aria-hidden="true"></svg>
                     </button>
                   </div>

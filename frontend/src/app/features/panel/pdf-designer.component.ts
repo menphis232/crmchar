@@ -24,9 +24,14 @@ import {
   QuoteAmountOp,
   amountLinesToItems,
   createAmountLine,
+  createQuoteTramite,
   lineSubtotal,
-  sumAmountLines,
+  quoteGrandTotal,
+  quoteTitleFromTramites,
+  QuoteTramiteLine,
   syncAmountLine,
+  syncQuoteTramite,
+  tramitesToItems,
 } from '../../shared/quote-amount.utils';
 
 export interface PdfBlockDef {
@@ -135,7 +140,8 @@ export class PdfDesignerComponent implements OnInit {
   draftIncludes = signal<QuoteCheckItem[]>(checklistFromTexts(DEFAULT_QUOTE_INCLUDES));
   draftRequirements = signal<QuoteCheckItem[]>(checklistFromTexts(DEFAULT_QUOTE_REQUIREMENTS));
   draftBonus = signal<QuoteCheckItem[]>(checklistFromTexts(DEFAULT_QUOTE_BONUS));
-  draftAmountLines = signal<QuoteAmountLine[]>([createAmountLine('Servicio', 4500, 'add')]);
+  draftTramites = signal<QuoteTramiteLine[]>([createQuoteTramite('', 4500, 1)]);
+  draftAmountLines = signal<QuoteAmountLine[]>([]);
   /** Fuerza refresco de preview al editar texto/monto con ngModel. */
   draftTick = signal(0);
   readonly amountPresets = QUOTE_AMOUNT_PRESETS;
@@ -159,14 +165,22 @@ export class PdfDesignerComponent implements OnInit {
   previewClientName = computed(() => this.draftClientName().trim() || 'Juan Pérez');
   previewClientPhone = computed(() => this.draftClientPhone().trim() || '555-123-4567');
   previewClientEmail = computed(() => this.draftClientEmail().trim() || 'juan@ejemplo.com');
-  previewTitle = computed(() =>
-    this.draftTitle().trim()
-      || (this.isGestor() ? 'Cambio de propietario — Morelos' : 'Volkswagen Jetta 2024 - Comfortline'),
-  );
+  previewTitle = computed(() => {
+    this.draftTick();
+    if (this.isGestor()) {
+      return quoteTitleFromTramites(this.draftTramites(), 'Cambio de propietario — Morelos');
+    }
+    return this.draftTitle().trim() || 'Volkswagen Jetta 2024 - Comfortline';
+  });
+  previewTramites = computed(() => {
+    this.draftTick();
+    const lines = this.draftTramites().filter((t) => String(t.name || '').trim());
+    return lines.length ? lines : [createQuoteTramite('Cambio de propietario — Morelos', this.previewTotal(), 1)];
+  });
   previewTotal = computed(() => {
     this.draftTick();
     if (this.isGestor()) {
-      const fromLines = sumAmountLines(this.draftAmountLines());
+      const fromLines = quoteGrandTotal(this.draftTramites(), this.draftAmountLines());
       if (fromLines > 0) return fromLines;
       return 4500;
     }
@@ -175,8 +189,7 @@ export class PdfDesignerComponent implements OnInit {
   });
   previewAmountLines = computed(() => {
     this.draftTick();
-    const lines = this.draftAmountLines().filter((l) => String(l.label || '').trim());
-    return lines.length ? lines : [createAmountLine('Servicio', this.previewTotal(), 'add')];
+    return this.draftAmountLines().filter((l) => String(l.label || '').trim());
   });
   previewDownPayment = computed(() => {
     const n = Number(this.draftDownPayment());
@@ -299,13 +312,34 @@ export class PdfDesignerComponent implements OnInit {
   }
 
   removeAmountLine(id: string) {
-    if (this.draftAmountLines().length <= 1) return;
     this.draftAmountLines.update((list) => list.filter((l) => l.id !== id));
     this.touchDraft();
   }
 
+  addTramite() {
+    this.draftTramites.update((list) => [...list, createQuoteTramite('', 0, 1)]);
+    this.touchDraft();
+  }
+
+  removeTramite(id: string) {
+    if (this.draftTramites().length <= 1) return;
+    this.draftTramites.update((list) => list.filter((t) => t.id !== id));
+    this.touchDraft();
+  }
+
+  onTramiteChange(tramite: QuoteTramiteLine) {
+    syncQuoteTramite(tramite);
+    this.touchDraft();
+  }
+
+  tramiteSubtotal(tramite: QuoteTramiteLine): number {
+    const qty = Math.max(1, Math.round(Number(tramite.quantity) || 1));
+    const unit = Math.abs(Number(tramite.unitPrice) || 0);
+    return Math.round(qty * unit * 100) / 100;
+  }
+
   draftAmountTotal(): number {
-    return sumAmountLines(this.draftAmountLines());
+    return quoteGrandTotal(this.draftTramites(), this.draftAmountLines());
   }
 
   drop(event: CdkDragDrop<PdfBlockDef[]>) {
@@ -405,7 +439,9 @@ export class PdfDesignerComponent implements OnInit {
 
   downloadAdhocPdf() {
     const clientName = this.draftClientName().trim();
-    const title = this.draftTitle().trim();
+    const title = this.isGestor()
+      ? quoteTitleFromTramites(this.draftTramites())
+      : this.draftTitle().trim();
     const total = this.isGestor()
       ? this.draftAmountTotal()
       : Number(this.draftTotal());
@@ -416,7 +452,7 @@ export class PdfDesignerComponent implements OnInit {
       return;
     }
     if (!title) {
-      this.message.set(this.isGestor() ? 'Escribe el trámite.' : 'Escribe el vehículo.');
+      this.message.set(this.isGestor() ? 'Escribe al menos un trámite.' : 'Escribe el vehículo.');
       this.mode.set('crear');
       return;
     }
@@ -429,7 +465,9 @@ export class PdfDesignerComponent implements OnInit {
     const includes = checklistToPayload(this.draftIncludes());
     const requirements = checklistToPayload(this.draftRequirements());
     const bonus = checklistToPayload(this.draftBonus());
-    const items = this.isGestor() ? amountLinesToItems(this.draftAmountLines()) : undefined;
+    const items = this.isGestor()
+      ? [...tramitesToItems(this.draftTramites()), ...amountLinesToItems(this.draftAmountLines())]
+      : undefined;
 
     this.isDownloading.set(true);
     this.message.set('');

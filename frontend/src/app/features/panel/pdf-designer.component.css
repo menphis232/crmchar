@@ -31,6 +31,8 @@
   align-items: center;
 }
 
+.quote-tramite-head,
+.quote-tramite-row,
 .quote-amount-head,
 .quote-amount-row {
   display: grid;
@@ -39,13 +41,20 @@
   align-items: center;
 }
 
-.quote-amount-head span {
+.quote-tramite-head,
+.quote-tramite-row {
+  grid-template-columns: minmax(0, 1.7fr) 64px 96px 88px 30px;
+}
+
+.quote-amount-head span,
+.quote-tramite-head span {
   font-size: 11px;
   font-weight: 700;
   color: var(--muted, #9ca3af);
 }
 
-.quote-amount-row .amount-subtotal {
+.quote-amount-row .amount-subtotal,
+.quote-tramite-row .amount-subtotal {
   font-size: 12px;
   font-weight: 700;
   color: var(--text, #e5e7eb);
@@ -97,7 +106,8 @@
 }
 
 .quote-checklist-row .form-control,
-.quote-amount-row .form-control {
+.quote-amount-row .form-control,
+.quote-tramite-row .form-control {
   flex: 1;
   min-width: 0;
   padding: 8px 10px;
@@ -105,7 +115,9 @@
 
 .quote-amount-row .amount-op,
 .quote-amount-row .amount-qty,
-.quote-amount-row .amount-unit {
+.quote-amount-row .amount-unit,
+.quote-tramite-row .amount-qty,
+.quote-tramite-row .amount-unit {
   width: 100%;
 }
 
@@ -670,22 +682,27 @@
     grid-template-columns: 1fr;
   }
 
-  .quote-amount-head { display: none; }
+  .quote-amount-head,
+  .quote-tramite-head { display: none; }
 
-  .quote-amount-row {
+  .quote-amount-row,
+  .quote-tramite-row {
     grid-template-columns: 1fr 1fr;
   }
 
-  .quote-amount-row .form-control:first-child {
+  .quote-amount-row .form-control:first-child,
+  .quote-tramite-row .form-control:first-child {
     grid-column: 1 / -1;
   }
 
-  .quote-amount-row .amount-subtotal {
+  .quote-amount-row .amount-subtotal,
+  .quote-tramite-row .amount-subtotal {
     grid-column: 1 / 2;
     text-align: left;
   }
 
-  .quote-amount-row .quote-item-remove {
+  .quote-amount-row .quote-item-remove,
+  .quote-tramite-row .quote-item-remove {
     grid-column: 2 / 3;
     justify-self: end;
   }

@@ -70,13 +70,165 @@ export function createAmountLine(
   return line;
 }
 
-/** Suma líneas: add suma, subtract resta. Nunca negativo. */
-export function sumAmountLines(lines: QuoteAmountLine[]): number {
-  const total = (lines || []).reduce((sum, line) => {
+/** Suma con signo: add suma, subtract resta. Puede ser negativo. */
+export function sumAmountLinesSigned(lines: QuoteAmountLine[]): number {
+  return roundMoney((lines || []).reduce((sum, line) => {
     const n = lineSubtotal(line);
     return line.op === 'subtract' ? sum - n : sum + n;
-  }, 0);
-  return Math.max(0, roundMoney(total));
+  }, 0));
+}
+
+/** Suma líneas: add suma, subtract resta. Nunca negativo. */
+export function sumAmountLines(lines: QuoteAmountLine[]): number {
+  return Math.max(0, sumAmountLinesSigned(lines));
+}
+
+export interface QuoteTramiteLine {
+  id: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+}
+
+export function syncQuoteTramite(line: QuoteTramiteLine): void {
+  line.quantity = normalizeQuantity(line.quantity);
+  line.unitPrice = Math.abs(Number(line.unitPrice) || 0);
+  line.amount = roundMoney(line.quantity * line.unitPrice);
+}
+
+export function createQuoteTramite(
+  name = '',
+  unitPrice = 0,
+  quantity = 1,
+): QuoteTramiteLine {
+  const line: QuoteTramiteLine = {
+    id: nextAmountId('tram'),
+    name,
+    quantity: normalizeQuantity(quantity),
+    unitPrice: Math.abs(Number(unitPrice) || 0),
+    amount: 0,
+  };
+  syncQuoteTramite(line);
+  return line;
+}
+
+export function sumTramites(lines: QuoteTramiteLine[]): number {
+  return roundMoney((lines || []).reduce((sum, line) => {
+    const qty = normalizeQuantity(line.quantity);
+    const unit = Math.abs(Number(line.unitPrice) || 0);
+    return sum + qty * unit;
+  }, 0));
+}
+
+export function quoteGrandTotal(tramites: QuoteTramiteLine[], amounts: QuoteAmountLine[]): number {
+  return Math.max(0, roundMoney(sumTramites(tramites) + sumAmountLinesSigned(amounts)));
+}
+
+export function quoteTitleFromTramites(lines: QuoteTramiteLine[], fallback = ''): string {
+  const names = (lines || []).map((l) => String(l.name || '').trim()).filter(Boolean);
+  return names.join(' + ') || String(fallback || '').trim();
+}
+
+export function tramitesToItems(lines: QuoteTramiteLine[]): {
+  kind: 'tramite';
+  label: string;
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  price: number;
+  op: 'add';
+}[] {
+  return (lines || [])
+    .map((line) => {
+      const name = String(line.name || '').trim();
+      if (!name) return null;
+      syncQuoteTramite(line);
+      return {
+        kind: 'tramite' as const,
+        label: name,
+        name,
+        quantity: line.quantity,
+        unitPrice: line.unitPrice,
+        price: line.amount,
+        op: 'add' as const,
+      };
+    })
+    .filter((line): line is NonNullable<typeof line> => !!line);
+}
+
+function parseItemsArray(items: unknown): Record<string, unknown>[] {
+  let arr: unknown[] = [];
+  if (typeof items === 'string') {
+    try {
+      arr = JSON.parse(items);
+    } catch {
+      arr = [];
+    }
+  } else if (Array.isArray(items)) {
+    arr = items;
+  }
+  return arr.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object');
+}
+
+function isTramiteItem(row: Record<string, unknown>): boolean {
+  return row['kind'] === 'tramite' || row['role'] === 'tramite';
+}
+
+/** Separa trámites y montos. Cotizaciones viejas: el título del trámite + líneas de montos. */
+export function splitQuoteItems(
+  items: unknown,
+  fallbackTitle = '',
+  fallbackAmount = 0,
+): { tramites: QuoteTramiteLine[]; amounts: QuoteAmountLine[] } {
+  const rows = parseItemsArray(items);
+  const tramiteRows = rows.filter(isTramiteItem);
+  const amountRows = rows.filter((row) => !isTramiteItem(row));
+
+  if (tramiteRows.length) {
+    const tramites = tramiteRows.map((row) => {
+      const name = String(row['label'] || row['name'] || row['text'] || '').trim();
+      const quantity = normalizeQuantity(row['quantity'] ?? row['qty'] ?? 1);
+      const storedPrice = Math.abs(Number(row['price'] ?? row['amount']) || 0);
+      const storedUnit = Math.abs(Number(row['unitPrice'] ?? row['unit_price']) || 0);
+      const unitPrice = storedUnit > 0
+        ? storedUnit
+        : (quantity > 1 && storedPrice > 0 ? roundMoney(storedPrice / quantity) : storedPrice);
+      return createQuoteTramite(name, unitPrice, quantity);
+    }).filter((line) => line.name);
+    return {
+      tramites: tramites.length ? tramites : [createQuoteTramite(fallbackTitle, fallbackAmount, 1)],
+      amounts: amountLinesFromItems(amountRows, 0),
+    };
+  }
+
+  const amounts = amountLinesFromItems(amountRows.length ? amountRows : items, 0);
+  const title = String(fallbackTitle || '').trim();
+  const serviceIdx = amounts.findIndex((line) => {
+    const label = String(line.label || '').trim().toLowerCase();
+    return line.op !== 'subtract' && (label === 'servicio' || (!!title && label === title.toLowerCase()));
+  });
+
+  if (serviceIdx >= 0) {
+    const service = amounts[serviceIdx];
+    const tramites = [createQuoteTramite(title || service.label, service.unitPrice, service.quantity)];
+    return {
+      tramites,
+      amounts: amounts.filter((_, idx) => idx !== serviceIdx),
+    };
+  }
+
+  if (!amounts.length && fallbackAmount > 0) {
+    return {
+      tramites: [createQuoteTramite(title || 'Trámite', fallbackAmount, 1)],
+      amounts: [],
+    };
+  }
+
+  return {
+    tramites: [createQuoteTramite(title || 'Trámite', 0, 1)],
+    amounts,
+  };
 }
 
 /** Payload para API / PDF (items JSON). `price` sigue siendo el subtotal de la línea. */

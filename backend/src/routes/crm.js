@@ -2782,7 +2782,15 @@ router.post('/quotes/adhoc-pdf', async (req, res) => {
           if (!label) return null;
           const raw = Number(item?.price ?? item?.amount) || 0;
           const op = item?.op === 'subtract' || item?.sign === -1 || raw < 0 ? 'subtract' : 'add';
-          return { label, name: label, price: Math.abs(raw), op };
+          const quantity = Math.max(1, Math.round(Number(item?.quantity ?? item?.qty) || 1));
+          const storedPrice = Math.abs(raw);
+          const storedUnit = Math.abs(Number(item?.unitPrice ?? item?.unit_price) || 0);
+          const unitPrice = storedUnit > 0
+            ? storedUnit
+            : (quantity > 1 && storedPrice > 0 ? storedPrice / quantity : storedPrice);
+          const price = Math.round(quantity * unitPrice * 100) / 100;
+          const kind = item?.kind === 'tramite' || item?.role === 'tramite' ? 'tramite' : undefined;
+          return { label, name: label, quantity, unitPrice, price, op, ...(kind ? { kind } : {}) };
         })
         .filter(Boolean);
     };
